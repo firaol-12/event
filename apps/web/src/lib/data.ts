@@ -4,7 +4,8 @@ import type { EventCategory, EventItem, Hotspot, Organizer, Review } from "@even
 export const img = (id: string, w = 800) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
 
-export const PANORAMA_URL = "https://photo-sphere-viewer-data.netlify.app/assets/sphere.jpg";
+// CC0 panoramas from Poly Haven, served from /public (see public/panoramas/CREDITS.md)
+export const PANORAMAS = ["/panoramas/music_hall_01.jpg", "/panoramas/music_hall_02.jpg"];
 
 export const CATEGORIES: { id: EventCategory; label: string; emoji: string }[] = [
   { id: "music", label: "Music", emoji: "🎵" },
@@ -114,10 +115,10 @@ export const organizers: Organizer[] = [
 ];
 
 const venueHotspots: Hotspot[] = [
-  { id: "stage", yaw: 0, pitch: 2, label: "Main stage", description: "Performances start here. Front rows fill first." },
-  { id: "entrance", yaw: 150, pitch: -2, label: "Entrance & check-in", description: "Show your QR ticket at the gate." },
-  { id: "bar", yaw: -80, pitch: -4, label: "Food & drinks", description: "Card and mobile money accepted." },
-  { id: "seating", yaw: 70, pitch: -12, label: "Seating area", description: "Accessible seating is available on the left." },
+  { id: "stage", yaw: 0, pitch: 0, label: "Main stage", description: "Performances start here. Front rows fill first." },
+  { id: "seating", yaw: -38, pitch: -32, label: "Seating area", description: "Numbered seats. Accessible seating is on the aisle." },
+  { id: "balcony", yaw: -150, pitch: 22, label: "Balcony", description: "Standing room with a full view of the stage." },
+  { id: "entrance", yaw: 180, pitch: -4, label: "Entrance & check-in", description: "Show your QR ticket at the door." },
 ];
 
 type Seed = Omit<EventItem, "location" | "media" | "currency" | "status"> & {
@@ -558,7 +559,7 @@ function jitter(id: string) {
   return [(h % 40) / 1000 - 0.02, (Math.floor(h / 40) % 40) / 1000 - 0.02];
 }
 
-export const events: EventItem[] = seeds.map(({ venue, city, address, panorama, currency, status, ...rest }) => {
+export const events: EventItem[] = seeds.map(({ venue, city, address, panorama, currency, status, ...rest }, i) => {
   const [lat, lng] = CITY_COORDS[city];
   const [dLat, dLng] = jitter(rest.id);
   return {
@@ -569,7 +570,7 @@ export const events: EventItem[] = seeds.map(({ venue, city, address, panorama, 
     media: [
       { id: `${rest.id}-cover`, type: "image", url: rest.coverUrl },
       ...(panorama
-        ? [{ id: `${rest.id}-360`, type: "panorama" as const, url: PANORAMA_URL, hotspots: venueHotspots }]
+        ? [{ id: `${rest.id}-360`, type: "panorama" as const, url: PANORAMAS[i % PANORAMAS.length], hotspots: venueHotspots }]
         : []),
     ],
   };

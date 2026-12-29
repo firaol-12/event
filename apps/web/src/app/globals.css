@@ -114,3 +114,42 @@ body {
 .leaflet-container { font-family: inherit; border-radius: 1.5rem; }
 .dark .leaflet-popup-content-wrapper,
 .dark .leaflet-popup-tip { background: var(--surface); color: var(--fg); }
+
+/* 360° hotspot: pulsing ring */
+.es-hotspot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.es-hotspot > span {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #7c5cff;
+}
+.es-hotspot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  animation: hotspot-pulse 1.8s ease-out infinite;
+}
+@keyframes hotspot-pulse {
+  from { transform: scale(0.8); opacity: 1; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* OSM tiles have no dark style, so invert them in dark mode */
+.map-tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
