@@ -1,0 +1,152 @@
+"use client";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ImagePlus, Rotate3d, Sparkles } from "lucide-react";
+import { eventFormSchema } from "@eventsphere/shared";
+import { Button } from "@/components/ui/button";
+import { Field, fieldErrors } from "@/components/auth/field";
+import { CATEGORIES, CITIES } from "@/lib/data";
+import { actions } from "@/lib/store";
+
+const MAX_IMAGE_MB = 8;
+
+export function EventForm() {
+  const router = useRouter();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [poster, setPoster] = useState<string | null>(null);
+  const [panoName, setPanoName] = useState<string | null>(null);
+
+  useEffect(() => () => { if (poster) URL.revokeObjectURL(poster); }, [poster]);
+
+  function pickImage(e: React.ChangeEvent<HTMLInputElement>, kind: "poster" | "pano") {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (!f.type.startsWith("image/") || f.size > MAX_IMAGE_MB * 1024 * 1024) {
+      setErrors((x) => ({ ...x, [kind]: `Choose an image under ${MAX_IMAGE_MB} MB` }));
+      return;
+    }
+    setErrors(({ [kind]: _, ...rest }) => rest);
+    if (kind === "poster") setPoster(URL.createObjectURL(f));
+    else setPanoName(f.name);
+  }
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>, publish: boolean) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const num = (k: string) => (fd.get(k) === "" ? NaN : Number(fd.get(k)));
+    const parsed = eventFormSchema.safeParse({
+      title: fd.get("title"),
+      description: fd.get("description"),
+      category: fd.get("category"),
+      startsAt: fd.get("startsAt"),
+      endsAt: fd.get("endsAt"),
+      venue: fd.get("venue"),
+      city: fd.get("city"),
+      minAge: num("minAge"),
+      requirements: fd.get("requirements") || undefined,
+      price: num("price"),
+      currency: fd.get("currency"),
+      capacity: num("capacity"),
+    });
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error.issues));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    // TODO(phase 2 API): POST /organizer/events with media uploads
+    actions.addEvent({
+      title: parsed.data.title,
+      startsAt: new Date(parsed.data.startsAt).toISOString(),
+      city: parsed.data.city,
+      price: parsed.data.price,
+      capacity: parsed.data.capacity,
+      status: publish ? "published" : "draft",
+    });
+    router.push("/dashboard");
+  }
+
+  const select = "h-12 w-full rounded-2xl border border-transparent bg-surface-2 px-4 text-sm outline-none focus:border-primary";
+  const label = "mb-1.5 block text-sm font-medium";
+
+  return (
+    <form
+      onSubmit={(e) => onSubmit(e, (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish")}
+      noValidate
+      className="space-y-6"
+    >
+      <div>
+        <h1 className="text-3xl font-extrabold tracking-tight">Create event</h1>
+        <p className="mt-1 text-sm text-muted">Fill in the details. You can save a draft and publish later.</p>
+      </div>
+
+      <section className="grid gap-4 rounded-3xl bg-surface p-6 shadow-sm md:grid-cols-[220px_1fr]">
+        <label className="group relative grid aspect-[3/4] cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-line bg-surface-2 text-center text-sm text-muted hover:border-primary">
+          {poster ? (
+            <Image src={poster} alt="Poster preview" fill className="object-cover" unoptimized />
+          ) : (
+            <span className="flex flex-col items-center gap-2 p-4"><ImagePlus className="size-7" /> Upload poster or cover</span>
+          )}
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickImage(e, "poster")} />
+        </label>
+        <div className="space-y-3">
+          {errors.poster && <p className="text-xs text-accent">{errors.poster}</p>}
+          <div className="rounded-2xl bg-gradient-to-br from-primary/10 to-sky/10 p-4">
+            <p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" /> Fill the form from your poster</p>
+            <p className="mt-1 text-xs text-muted">AI reads the date, venue and price from the poster image. Coming in phase 5 (Gemini).</p>
+            <Button type="button" size="sm" variant="outline" className="mt-3" disabled>Read poster</Button>
+          </div>
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line p-4 text-sm hover:border-primary">
+            <Rotate3d className="size-5 text-sky" />
+            <span className="flex-1">
+              <span className="block font-semibold">360° venue photo</span>
+              <span className="text-xs text-muted">{panoName ?? "Equirectangular image (2:1), up to 8 MB"}</span>
+            </span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => pickImage(e, "pano")} />
+          </label>
+          {errors.pano && <p className="text-xs text-accent">{errors.pano}</p>}
+        </div>
+      </section>
+
+      <section className="grid gap-4 rounded-3xl bg-surface p-6 shadow-sm sm:grid-cols-2">
+        <Field label="Title" name="title" maxLength={120} className="sm:col-span-2" error={errors.title} />
+        <div className="sm:col-span-2">
+          <label htmlFor="description" className={label}>Description</label>
+          <textarea id="description" name="description" rows={4} maxLength={4000} className="w-full rounded-2xl border border-transparent bg-surface-2 p-4 text-sm outline-none focus:border-primary" />
+          {errors.description && <p className="mt-1 text-xs text-accent">{errors.description}</p>}
+        </div>
+        <div>
+          <label htmlFor="category" className={label}>Category</label>
+          <select id="category" name="category" className={select} defaultValue="music">
+            {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </div>
+        <Field label="Minimum age (0 = all ages)" name="minAge" type="number" min={0} max={99} defaultValue={0} error={errors.minAge} />
+        <Field label="Starts" name="startsAt" type="datetime-local" error={errors.startsAt} />
+        <Field label="Ends" name="endsAt" type="datetime-local" error={errors.endsAt} />
+        <Field label="Venue" name="venue" error={errors.venue} />
+        <div>
+          <label htmlFor="city" className={label}>City</label>
+          <select id="city" name="city" className={select}>
+            {CITIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <Field label="Requirements (optional)" name="requirements" placeholder="Valid ID, smart casual" className="sm:col-span-2" error={errors.requirements} />
+      </section>
+
+      <section className="grid gap-4 rounded-3xl bg-surface p-6 shadow-sm sm:grid-cols-3">
+        <Field label="Price (0 = free)" name="price" type="number" min={0} step="1" defaultValue={0} error={errors.price} />
+        <div>
+          <label htmlFor="currency" className={label}>Currency</label>
+          <select id="currency" name="currency" className={select}><option>ETB</option><option>USD</option></select>
+        </div>
+        <Field label="Capacity" name="capacity" type="number" min={1} defaultValue={100} error={errors.capacity} />
+      </section>
+
+      <div className="flex justify-end gap-3">
+        <Button type="submit" value="draft" variant="outline">Save draft</Button>
+        <Button type="submit" value="publish">Publish event</Button>
+      </div>
+    </form>
+  );
+}
