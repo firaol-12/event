@@ -36,7 +36,7 @@ export const AVATARS = {
   g: img("1506794778202-cad84cf45f1d", 200),
 };
 
-export const HERO_IMAGE = img("1529156069898-49953e39b3ac", 1800);
+export const HERO_IMAGE = img("1492684223066-81342ee5ff30", 1800);
 
 export const organizers: Organizer[] = [
   {
