@@ -31,9 +31,9 @@ export function Hero() {
   return (
     <section>
       {/* Full-bleed: spans the whole viewport, the navbar floats over the photo */}
-      <div className="relative w-full overflow-hidden rounded-b-[2rem] bg-surface shadow-xl shadow-black/5 sm:rounded-b-[3rem]">
+      <div className="relative w-full overflow-hidden">
         {/* Photo with wave cut-out */}
-        <div className="relative h-[460px] sm:h-[560px]">
+        <div className="relative h-[380px] sm:h-[480px]">
           <Image
             src={HERO_IMAGE}
             alt="Friends celebrating with party props and confetti"
@@ -44,14 +44,14 @@ export function Hero() {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
           <svg
-            className="absolute -bottom-px left-0 h-[45%] w-full text-surface"
-            viewBox="0 0 1200 220"
+            className="absolute -bottom-px left-0 h-[12%] w-full text-bg sm:h-[16%]"
+            viewBox="0 0 1200 120"
             preserveAspectRatio="none"
             aria-hidden
           >
             <path
               fill="currentColor"
-              d="M0,120 C180,40 360,30 560,110 C760,190 960,210 1200,90 L1200,220 L0,220 Z"
+              d="M0,80 C240,20 520,10 800,60 C960,88 1080,80 1200,50 L1200,120 L0,120 Z"
             />
           </svg>
 
@@ -74,7 +74,7 @@ export function Hero() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.6, duration: 0.6 }}
-            className="absolute bottom-14 right-12 hidden sm:block"
+            className="absolute bottom-20 right-12 hidden sm:block"
           >
             <div className="flex animate-float items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-xl [animation-delay:-3s]">
               <AvatarStack srcs={[AVATARS.b, AVATARS.d, AVATARS.e, AVATARS.c]} size={30} />
@@ -90,7 +90,7 @@ export function Hero() {
         </div>
 
         {/* Copy */}
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-6 pb-24 pt-2 sm:px-12 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-6 pb-20 pt-4 sm:px-12 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <motion.span
               variants={fadeUp}
@@ -169,7 +169,7 @@ function LiveActivityCard() {
       initial={{ opacity: 0, x: -30 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: 0.5, duration: 0.6 }}
-      className="absolute left-4 top-[42%] sm:left-10"
+      className="absolute left-4 top-[38%] sm:left-10"
     >
       <div className="relative w-72 animate-float rounded-2xl bg-surface p-3 pr-5 shadow-xl sm:w-80" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
