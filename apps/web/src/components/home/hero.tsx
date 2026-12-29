@@ -29,19 +29,20 @@ const fadeUp = {
 
 export function Hero() {
   return (
-    <section className="px-3 pt-3 sm:px-6 sm:pt-4">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-surface shadow-xl shadow-black/5 sm:rounded-[2.5rem]">
+    <section>
+      {/* Full-bleed: spans the whole viewport, the navbar floats over the photo */}
+      <div className="relative w-full overflow-hidden rounded-b-[2rem] bg-surface shadow-xl shadow-black/5 sm:rounded-b-[3rem]">
         {/* Photo with wave cut-out */}
-        <div className="relative h-[380px] sm:h-[460px]">
+        <div className="relative h-[460px] sm:h-[560px]">
           <Image
             src={HERO_IMAGE}
             alt="Crowd cheering under confetti at a concert"
             fill
             priority
-            sizes="(max-width: 1200px) 100vw, 1152px"
+            sizes="100vw"
             className="object-cover object-[50%_40%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
           <svg
             className="absolute -bottom-px left-0 h-[45%] w-full text-surface"
             viewBox="0 0 1200 220"
@@ -54,13 +55,15 @@ export function Hero() {
             />
           </svg>
 
+          {/* Floating cards stay aligned with the page content */}
+          <div className="pointer-events-none absolute inset-0 mx-auto max-w-6xl [&>*]:pointer-events-auto">
           <LiveActivityCard />
 
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.8 }}
-            className="absolute right-4 top-24 hidden sm:right-10 sm:block"
+            className="absolute right-4 top-28 hidden sm:right-10 sm:block"
           >
             <div className="flex animate-float items-center gap-2 rounded-2xl bg-surface/90 px-3 py-2 text-sm font-semibold shadow-lg backdrop-blur [animation-delay:-2s]">
               <Rotate3d className="size-4 text-primary" /> 360° venue tours
@@ -83,10 +86,11 @@ export function Hero() {
               </div>
             </div>
           </motion.div>
+          </div>
         </div>
 
         {/* Copy */}
-        <div className="relative grid gap-10 px-6 pb-24 pt-2 sm:px-12 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-6 pb-24 pt-2 sm:px-12 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <motion.span
               variants={fadeUp}
