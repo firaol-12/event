@@ -37,7 +37,8 @@ export const AVATARS = {
   g: img("1506794778202-cad84cf45f1d", 200),
 };
 
-export const HERO_IMAGE = img("1492684223066-81342ee5ff30", 1800);
+// Hero background, served from /public
+export const HERO_IMAGE = "/hero/party-friends.jpg";
 
 export const organizers: Organizer[] = [
   {

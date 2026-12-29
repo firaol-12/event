@@ -36,11 +36,11 @@ export function Hero() {
         <div className="relative h-[460px] sm:h-[560px]">
           <Image
             src={HERO_IMAGE}
-            alt="Crowd cheering under confetti at a concert"
+            alt="Friends celebrating with party props and confetti"
             fill
             priority
             sizes="100vw"
-            className="object-cover object-[50%_40%]"
+            className="object-cover object-[50%_8%]"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
           <svg
