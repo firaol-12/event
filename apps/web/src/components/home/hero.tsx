@@ -3,8 +3,8 @@ import { HERO_IMAGE, HERO_IMAGE_WIDE } from "@/lib/data";
 
 /**
  * Image-only hero. The whole poster is always shown at its natural aspect
- * ratio (never cropped). Wide screens (md+) get a version with generated side
- * panels, phones get the original portrait poster. <picture> makes each
+ * ratio (never cropped). Wide screens (md+) get a version with generated sky
+ * on the left, phones get the portrait poster. <picture> makes each
  * device download only the one it shows.
  */
 export function Hero() {
