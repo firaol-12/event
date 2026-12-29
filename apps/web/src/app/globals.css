@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #eef1fb;
+  --surface: #ffffff;
+  --surface-2: #f4f5fa;
+  --fg: #12131a;
+  --muted: #6b6f80;
+  --line: #e4e6ef;
+  --primary: #7c5cff;
+  --primary-fg: #ffffff;
+  --accent: #f2725b;
+  --sky: #3b6fe0;
+}
+
+.dark {
+  --bg: #0b0b10;
+  --surface: #16161d;
+  --surface-2: #1f1f28;
+  --fg: #f3f3f7;
+  --muted: #9a9cab;
+  --line: #2a2a35;
+  --primary: #9b82ff;
+  --primary-fg: #0b0b10;
+  --accent: #ff8a73;
+  --sky: #6b93ff;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-sky: var(--sky);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --animate-scroll-up: scroll-up var(--duration, 40s) linear infinite;
+  --animate-scroll-down: scroll-down var(--duration, 40s) linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-ken-burns: ken-burns 18s ease-in-out infinite alternate;
+  --animate-spin-slow: spin 6s linear infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+
+  @keyframes scroll-up {
+    from { transform: translateY(0); }
+    to { transform: translateY(-50%); }
+  }
+  @keyframes scroll-down {
+    from { transform: translateY(-50%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes ken-burns {
+    from { transform: scale(1) translate(0, 0); }
+    to { transform: scale(1.12) translate(-2%, -2%); }
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Soft fade at the top and bottom of the animated event wall */
+.fade-y {
+  mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+}
+.fade-x {
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+
+/* Pause marquee columns while the user hovers them */
+.marquee-group:hover .marquee-col {
+  animation-play-state: paused;
+}
+
+/* Instagram-style story ring around organizer avatars */
+.story-ring {
+  background: conic-gradient(from 0deg, var(--accent), var(--primary), var(--sky), var(--accent));
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Leaflet popups follow the theme */
+.leaflet-container { font-family: inherit; border-radius: 1.5rem; }
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip { background: var(--surface); color: var(--fg); }

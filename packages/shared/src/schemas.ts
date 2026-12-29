@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+// Validation used by forms in the web app and, later, by the API.
+
+export const HOLD_MINUTES = 10;
+export const MAX_TICKETS_PER_BOOKING = 10;
+
+const password = z
+  .string()
+  .min(8, "Use at least 8 characters")
+  .max(128, "Use at most 128 characters")
+  .regex(/[A-Za-z]/, "Include a letter")
+  .regex(/[0-9]/, "Include a number");
+
+export const loginSchema = z.object({
+  email: z.email("Enter a valid email"),
+  password: z.string().min(1, "Enter your password"),
+  turnstileToken: z.string().min(1, "Complete the human check"),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(80),
+  email: z.email("Enter a valid email"),
+  password,
+  accountType: z.enum(["customer", "organizer"]),
+  organizationName: z.string().trim().max(120).optional(),
+  turnstileToken: z.string().min(1, "Complete the human check"),
+}).refine(
+  (v) => v.accountType !== "organizer" || (v.organizationName?.length ?? 0) >= 2,
+  { path: ["organizationName"], message: "Enter your organization name" },
+);
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const bookingSchema = z.object({
+  eventId: z.string().min(1),
+  quantity: z.number().int().min(1).max(MAX_TICKETS_PER_BOOKING),
+});
+export type BookingInput = z.infer<typeof bookingSchema>;
+
+export const eventFormSchema = z
+  .object({
+    title: z.string().trim().min(3, "Enter a title").max(120),
+    description: z.string().trim().min(20, "Write at least 20 characters").max(4000),
+    category: z.enum(["music", "tech", "food", "art", "sports", "business", "culture", "nightlife"]),
+    startsAt: z.string().min(1, "Pick a start time"),
+    endsAt: z.string().min(1, "Pick an end time"),
+    venue: z.string().trim().min(2, "Enter the venue"),
+    city: z.string().trim().min(2, "Enter the city"),
+    minAge: z.number().int().min(0).max(99),
+    requirements: z.string().max(500).optional(),
+    price: z.number().min(0, "Price cannot be negative"),
+    currency: z.enum(["ETB", "USD"]),
+    capacity: z.number().int().min(1, "Capacity must be at least 1").max(100000),
+  })
+  .refine((v) => new Date(v.endsAt) > new Date(v.startsAt), {
+    path: ["endsAt"],
+    message: "End time must be after start time",
+  });
+export type EventFormInput = z.infer<typeof eventFormSchema>;
