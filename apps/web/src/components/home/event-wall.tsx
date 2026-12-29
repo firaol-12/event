@@ -10,17 +10,21 @@ import { formatDate, formatPrice } from "@/lib/format";
 // Pure CSS animation, so it costs nothing on the main thread. Hover pauses it.
 export function EventWall() {
   const pool = events;
-  const cols = [0, 1, 2, 3].map((c) => pool.filter((_, i) => i % 4 === c));
+  const cols = [0, 1, 2, 3, 4].map((c) => pool.filter((_, i) => i % 5 === c));
 
   return (
-    <section className="mx-auto mt-24 max-w-6xl px-3 sm:px-6">
-      <div className="relative grid overflow-hidden rounded-[2.5rem] bg-surface shadow-xl shadow-black/5 lg:grid-cols-[1.05fr_1fr]">
-        <div className="relative z-10 flex flex-col justify-center gap-6 p-8 sm:p-12">
+    <section className="mt-24 w-full">
+      {/* Full-bleed band; the text column stays aligned with the page content */}
+      <div className="relative grid w-full overflow-hidden bg-surface lg:grid-cols-[1fr_1.1fr]">
+        <div className="relative z-10 flex flex-col justify-center gap-6 p-8 sm:p-12 lg:pl-[max(3rem,calc((100vw-72rem)/2+1.5rem))]">
           <span className="text-sm font-semibold text-accent">Explore everything</span>
           <h2 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-[2.6rem] xl:text-5xl">
-            Over <span className="text-sky">5,000+</span> events
-            <span className="inline-flex translate-y-1 pl-2 text-sky/60">
-              <Play className="size-8 fill-current" />
+            Over <span className="text-sky">5,000+</span>{" "}
+            <span className="whitespace-nowrap">
+              events
+              <span className="inline-flex translate-y-1 pl-2 text-sky/60">
+                <Play className="size-8 fill-current" />
+              </span>
             </span>
             <br />
             available to explore
@@ -47,13 +51,13 @@ export function EventWall() {
           </div>
         </div>
 
-        <div className="marquee-group fade-y relative h-[520px] overflow-hidden sm:h-[600px]" aria-hidden>
-          <div className="absolute -inset-x-20 -inset-y-32 grid rotate-[-12deg] grid-cols-3 gap-4 sm:grid-cols-4">
+        <div className="marquee-group fade-y relative h-[520px] overflow-hidden sm:h-[640px]" aria-hidden>
+          <div className="absolute -inset-x-20 -inset-y-32 grid rotate-[-12deg] grid-cols-3 gap-4 sm:grid-cols-4 2xl:grid-cols-5">
             {cols.map((col, ci) => (
               <div
                 key={ci}
-                className={`marquee-col flex flex-col ${ci % 2 ? "animate-scroll-down" : "animate-scroll-up"} ${ci === 3 ? "hidden sm:flex" : ""}`}
-                style={{ "--duration": `${34 + ci * 7}s` } as React.CSSProperties}
+                className={`marquee-col flex flex-col ${ci % 2 ? "animate-scroll-down" : "animate-scroll-up"} ${ci === 3 ? "hidden sm:flex" : ""} ${ci === 4 ? "hidden 2xl:flex" : ""}`}
+                style={{ "--duration": `${34 + (ci % 4) * 7}s` } as React.CSSProperties}
               >
                 {[...col, ...col].map((e, i) => (
                   <WallCard key={`${e.id}-${i}`} e={e} />
@@ -62,8 +66,8 @@ export function EventWall() {
             ))}
           </div>
           {/* soft side fades like the reference */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-surface to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-surface to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-surface to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-surface to-transparent" />
         </div>
       </div>
     </section>
