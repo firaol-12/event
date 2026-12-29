@@ -6,7 +6,7 @@ import { CalendarCheck, Coins, Plus, ScanLine, Ticket } from "lucide-react";
 import { LinkButton } from "@/components/ui/button";
 import { eventsByOrganizer, getEvent } from "@/lib/data";
 import { useDemoStore } from "@/lib/store";
-import { formatDate, formatPrice } from "@/lib/format";
+import { compactNumber, formatDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 // Demo sales per week for the chart
@@ -26,7 +26,7 @@ export function DashboardOverview() {
 
   const stats = [
     { label: "Tickets sold", value: sold.toLocaleString("en-US"), icon: Ticket, tint: "bg-primary/10 text-primary" },
-    { label: "Revenue", value: `${Math.round(revenue / 1000).toLocaleString("en-US")}k ETB`, icon: Coins, tint: "bg-green-500/10 text-green-600 dark:text-green-400" },
+    { label: "Revenue", value: `${compactNumber(revenue)} ETB`, icon: Coins, tint: "bg-green-500/10 text-green-600 dark:text-green-400" },
     { label: "Upcoming events", value: String(upcoming.length), icon: CalendarCheck, tint: "bg-sky/10 text-sky" },
     { label: "Checked in today", value: String(checkedIn), icon: ScanLine, tint: "bg-accent/10 text-accent" },
   ];
@@ -57,13 +57,15 @@ export function DashboardOverview() {
           <h2 className="font-bold">Tickets sold per week</h2>
           <div className="mt-6 flex h-44 items-end gap-3" role="img" aria-label="Bar chart of weekly ticket sales">
             {weekly.map((w, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-2">
+              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                <div className="flex w-full flex-1 items-end">
                 <motion.div
                   initial={{ height: 0 }}
                   animate={{ height: `${(w / maxW) * 100}%` }}
                   transition={{ delay: 0.2 + i * 0.05, duration: 0.6, ease: "easeOut" }}
                   className={cn("w-full rounded-xl", i === weekly.length - 1 ? "bg-primary" : "bg-primary/25")}
                 />
+                </div>
                 <span className="text-[10px] text-muted">W{i + 1}</span>
               </div>
             ))}

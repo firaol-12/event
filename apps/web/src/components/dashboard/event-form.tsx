@@ -26,7 +26,11 @@ export function EventForm() {
       setErrors((x) => ({ ...x, [kind]: `Choose an image under ${MAX_IMAGE_MB} MB` }));
       return;
     }
-    setErrors(({ [kind]: _, ...rest }) => rest);
+    setErrors((x) => {
+      const next = { ...x };
+      delete next[kind];
+      return next;
+    });
     if (kind === "poster") setPoster(URL.createObjectURL(f));
     else setPanoName(f.name);
   }

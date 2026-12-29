@@ -71,7 +71,7 @@ export function Hero() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.6, duration: 0.6 }}
-            className="absolute bottom-6 right-4 sm:bottom-14 sm:right-12"
+            className="absolute bottom-14 right-12 hidden sm:block"
           >
             <div className="flex animate-float items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-xl [animation-delay:-3s]">
               <AvatarStack srcs={[AVATARS.b, AVATARS.d, AVATARS.e, AVATARS.c]} size={30} />
