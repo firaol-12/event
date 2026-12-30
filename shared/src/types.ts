@@ -118,3 +118,86 @@ export interface Review {
   rating: number;
   comment: string;
 }
+
+// ---- API payloads ----
+
+/** The signed-in user, as returned by GET /auth/me. */
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  avatarUrl: string;
+  emailVerified: boolean;
+  organizerId?: string;
+  organizerStatus?: OrganizerStatus;
+}
+
+/** A booking with its ticket (once confirmed) and a short summary of the event. */
+export interface BookingView extends Booking {
+  currency: EventItem["currency"];
+  ticket?: Ticket;
+  event: Pick<EventItem, "id" | "title" | "coverUrl" | "startsAt" | "currency"> & { venue: string };
+}
+
+export interface CheckoutResult {
+  status: BookingStatus;
+  /** Where to send the browser to pay. Missing for free bookings, which are confirmed at once. */
+  redirectUrl?: string;
+}
+
+export interface CheckInResult {
+  ok: boolean;
+  message: string;
+  booking?: { id: string; quantity: number; eventTitle: string; checkedInAt: string | null };
+}
+
+export interface OrganizerEventRow {
+  id: string;
+  title: string;
+  startsAt: string;
+  city: string;
+  price: number;
+  currency: EventItem["currency"];
+  capacity: number;
+  seatsLeft: number;
+  sold: number;
+  status: EventStatus;
+  coverUrl: string;
+}
+
+export interface OrganizerOverview {
+  organizer: Organizer;
+  stats: { ticketsSold: number; revenue: { currency: string; amount: number }[]; upcomingEvents: number; checkedInToday: number };
+  /** Tickets sold per week, oldest first, last 8 weeks */
+  weekly: { weekStart: string; tickets: number }[];
+  recentBookings: { id: string; eventTitle: string; quantity: number; checkedIn: boolean; createdAt: string }[];
+  events: OrganizerEventRow[];
+}
+
+export interface RecentTicket {
+  bookingId: string;
+  eventTitle: string;
+  quantity: number;
+  qrToken: string;
+  checkedInAt: string | null;
+}
+
+export interface AdminOverview {
+  stats: { users: number; organizers: number; liveEvents: number; ticketsSold: number };
+  organizers: Organizer[];
+}
+
+export type AgentReply =
+  | { kind: "text"; text: string }
+  | { kind: "events"; text: string; events: EventItem[] }
+  | { kind: "bookings"; text: string; bookings: BookingView[] }
+  | { kind: "confirm-cancel"; text: string; booking: BookingView }
+  | { kind: "support"; text: string; ticketId: string };
+
+/** Error body returned by the API. `errorCode` is stable, `message` is for people. */
+export interface ApiError {
+  statusCode: number;
+  message: string | string[];
+  errorCode?: string;
+}

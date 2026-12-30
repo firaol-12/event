@@ -58,3 +58,32 @@ export const eventFormSchema = z
     message: "End time must be after start time",
   });
 export type EventFormInput = z.infer<typeof eventFormSchema>;
+
+export const checkoutSchema = z.object({
+  provider: z.enum(["stripe", "chapa"]).optional(),
+});
+export type CheckoutInput = z.infer<typeof checkoutSchema>;
+
+export const checkInSchema = z.object({
+  qrToken: z.string().trim().min(1, "Enter a ticket code").max(80),
+});
+
+export const organizerStatusSchema = z.object({
+  status: z.enum(["approved", "rejected"]),
+});
+
+export const eventStatusSchema = z.object({
+  status: z.enum(["published", "cancelled"]),
+});
+
+export const assistantSchema = z.object({
+  message: z.string().trim().min(1).max(500),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z.email(),
+});
+
+export const verifyEmailSchema = z.object({
+  token: z.string().min(20).max(200),
+});

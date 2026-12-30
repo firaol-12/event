@@ -1,0 +1,292 @@
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { HOLD_MINUTES, type BookingInput, type BookingView, type CheckoutResult, type PaymentProvider } from '@eventsphere/shared';
+import { InjectEnv } from '../config/env.module.js';
+import type { Env } from '../config/env.js';
+import type { Database, Tx } from '../db/database.js';
+import { bookings, events, organizers, tickets, users } from '../db/schema.js';
+import { randomToken } from '../common/crypto.js';
+import type { AuthUser } from '../common/auth.decorators.js';
+import { MailService } from '../mail/mail.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
+
+type BookingRow = typeof bookings.$inferSelect;
+
+export interface PaidNotice {
+  provider: Exclude<PaymentProvider, 'free'>;
+  bookingId?: string;
+  paymentRef: string;
+  paymentIntent?: string;
+  /** Amount the provider collected, in whole currency units */
+  amount: number;
+  currency: string;
+}
+
+const conflict = (message: string, errorCode: string) => new ConflictException({ message, errorCode });
+
+@Injectable()
+export class BookingsService {
+  private readonly log = new Logger(BookingsService.name);
+
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    @InjectEnv() private readonly env: Env,
+    private readonly payments: PaymentsService,
+    private readonly mail: MailService,
+  ) {}
+
+  /**
+   * Holds seats for HOLD_MINUTES. The event row is locked (SELECT ... FOR UPDATE), so two
+   * buyers can never take the last seat at the same time.
+   */
+  async hold(user: AuthUser, input: BookingInput): Promise<BookingView> {
+    const id = await this.db.transaction(async (tx) => {
+      const [event] = await tx
+        .select({ e: events })
+        .from(events)
+        .innerJoin(organizers, eq(organizers.id, events.organizerId))
+        .where(and(eq(events.id, input.eventId), eq(events.status, 'published'), eq(organizers.status, 'approved')))
+        .for('update', { of: events });
+      if (!event) throw new NotFoundException({ message: 'This event is not on sale', errorCode: 'EVENT_NOT_ON_SALE' });
+      const e = event.e;
+      if (e.startsAt <= new Date()) throw conflict('This event has already started', 'EVENT_STARTED');
+
+      // A new hold replaces this user's earlier unpaid hold for the same event
+      const released = await tx
+        .update(bookings)
+        .set({ status: 'expired' })
+        .where(and(eq(bookings.userId, user.id), eq(bookings.eventId, e.id), eq(bookings.status, 'held')))
+        .returning({ quantity: bookings.quantity });
+      const seatsLeft = e.seatsLeft + released.reduce((s, b) => s + b.quantity, 0);
+      if (seatsLeft < input.quantity) {
+        throw conflict(seatsLeft === 0 ? 'Sold out' : `Only ${seatsLeft} seats left`, 'NOT_ENOUGH_SEATS');
+      }
+
+      await tx.update(events).set({ seatsLeft: seatsLeft - input.quantity }).where(eq(events.id, e.id));
+      const [b] = await tx
+        .insert(bookings)
+        .values({
+          eventId: e.id,
+          userId: user.id,
+          quantity: input.quantity,
+          status: 'held',
+          holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
+          provider: e.price === 0 ? 'free' : e.currency === 'ETB' ? 'chapa' : 'stripe',
+          amount: e.price * input.quantity,
+          currency: e.currency,
+        })
+        .returning({ id: bookings.id });
+      return b.id;
+    });
+    return this.getForUser(user, id);
+  }
+
+  /** Free bookings are confirmed at once. Paid ones get a checkout URL; the webhook confirms them. */
+  async checkout(user: AuthUser, id: string, provider: 'stripe' | 'chapa' | undefined): Promise<CheckoutResult> {
+    const [row] = await this.db
+      .select({ b: bookings, title: events.title })
+      .from(bookings)
+      .innerJoin(events, eq(events.id, bookings.eventId))
+      .where(and(eq(bookings.id, id), eq(bookings.userId, user.id)));
+    if (!row) throw new NotFoundException({ message: 'Booking not found', errorCode: 'BOOKING_NOT_FOUND' });
+    const b = row.b;
+    if (b.status === 'confirmed') return { status: 'confirmed' };
+    if (b.status !== 'held' || b.holdExpiresAt <= new Date()) {
+      throw conflict('Your hold expired. The seats went back on sale.', 'HOLD_EXPIRED');
+    }
+
+    if (b.amount === 0) {
+      await this.confirm(b.id, { provider: 'free' });
+      return { status: 'confirmed' };
+    }
+
+    const chosen = provider ?? (b.currency === 'ETB' ? 'chapa' : 'stripe');
+    const session = await this.payments.startCheckout(chosen, {
+      bookingId: b.id,
+      eventId: b.eventId,
+      eventTitle: row.title,
+      quantity: b.quantity,
+      unitPrice: b.amount / b.quantity,
+      amount: b.amount,
+      currency: b.currency,
+      customer: { email: user.email, name: user.name },
+    });
+    await this.db.update(bookings).set({ provider: chosen, paymentRef: session.paymentRef }).where(eq(bookings.id, b.id));
+    return { status: 'held', redirectUrl: session.redirectUrl };
+  }
+
+  /** Called by payment webhooks only, after the provider confirmed the money arrived. */
+  async confirmPaid(notice: PaidNotice) {
+    const [b] = await this.db
+      .select()
+      .from(bookings)
+      .where(notice.bookingId ? eq(bookings.id, notice.bookingId) : eq(bookings.paymentRef, notice.paymentRef));
+    if (!b) {
+      this.log.warn(`Payment ${notice.paymentRef} (${notice.provider}) matches no booking`);
+      return;
+    }
+    if (b.amount !== notice.amount || b.currency !== notice.currency.toUpperCase()) {
+      this.log.error(`Payment ${notice.paymentRef} amount ${notice.amount} ${notice.currency} != booking ${b.id} ${b.amount} ${b.currency}`);
+      return;
+    }
+    await this.confirm(b.id, notice);
+  }
+
+  /**
+   * Confirms a booking and issues its ticket. Idempotent: confirming twice is a no-op.
+   * If the hold expired before the payment arrived, the seats are taken again when still
+   * available; otherwise the payment is refunded.
+   */
+  private async confirm(bookingId: string, p: { provider: PaymentProvider; paymentRef?: string; paymentIntent?: string }) {
+    const result = await this.db.transaction(async (tx) => {
+      const [b] = await tx.select().from(bookings).where(eq(bookings.id, bookingId)).for('update');
+      if (!b || b.status === 'confirmed') return { kind: 'noop' as const };
+      if (b.status !== 'held') {
+        const retaken = await this.retakeSeats(tx, b);
+        if (!retaken) {
+          await tx
+            .update(bookings)
+            .set({ paymentIntent: p.paymentIntent ?? b.paymentIntent, refundStatus: 'pending' })
+            .where(eq(bookings.id, b.id));
+          return { kind: 'refund' as const, booking: { ...b, paymentIntent: p.paymentIntent ?? b.paymentIntent } };
+        }
+      }
+      await tx
+        .update(bookings)
+        .set({
+          status: 'confirmed',
+          confirmedAt: new Date(),
+          provider: p.provider,
+          ...(p.paymentRef ? { paymentRef: p.paymentRef } : {}),
+          ...(p.paymentIntent ? { paymentIntent: p.paymentIntent } : {}),
+        })
+        .where(eq(bookings.id, b.id));
+      await tx.insert(tickets).values({ bookingId: b.id, qrToken: `ES-${randomToken(12)}` }).onConflictDoNothing();
+      return { kind: 'confirmed' as const, booking: b };
+    });
+
+    if (result.kind === 'refund') {
+      this.log.warn(`Booking ${bookingId} was paid after its seats were resold; refunding`);
+      await this.refund(result.booking);
+    }
+    if (result.kind === 'confirmed') void this.sendConfirmation(result.booking);
+  }
+
+  private async retakeSeats(tx: Tx, b: BookingRow) {
+    if (b.status === 'cancelled') return false;
+    const [e] = await tx.select().from(events).where(eq(events.id, b.eventId)).for('update');
+    if (!e || e.status !== 'published' || e.startsAt <= new Date() || e.seatsLeft < b.quantity) return false;
+    await tx.update(events).set({ seatsLeft: e.seatsLeft - b.quantity }).where(eq(events.id, e.id));
+    return true;
+  }
+
+  private async refund(b: BookingRow) {
+    const status = await this.payments.refund(b.provider, { paymentRef: b.paymentRef, paymentIntent: b.paymentIntent });
+    await this.db.update(bookings).set({ refundStatus: status }).where(eq(bookings.id, b.id));
+    return status;
+  }
+
+  private async sendConfirmation(b: BookingRow) {
+    try {
+      const [row] = await this.db
+        .select({ email: users.email, name: users.name, title: events.title })
+        .from(users)
+        .innerJoin(events, eq(events.id, b.eventId))
+        .where(eq(users.id, b.userId));
+      if (row) {
+        await this.mail.bookingConfirmed(
+          { email: row.email, name: row.name },
+          { eventTitle: row.title, quantity: b.quantity, ticketsUrl: `${this.env.FRONTEND_URL}/tickets?new=${b.id}` },
+        );
+      }
+    } catch (err) {
+      this.log.error(`Confirmation email for ${b.id} failed: ${(err as Error).message}`);
+    }
+  }
+
+  /** Cancels a held or confirmed booking, releases the seats and refunds a paid booking. */
+  async cancel(user: AuthUser, id: string): Promise<BookingView> {
+    const cancelled = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ b: bookings, checkedInAt: tickets.checkedInAt })
+        .from(bookings)
+        .leftJoin(tickets, eq(tickets.bookingId, bookings.id))
+        .where(and(eq(bookings.id, id), eq(bookings.userId, user.id)))
+        .for('update', { of: bookings });
+      if (!row) throw new NotFoundException({ message: 'Booking not found', errorCode: 'BOOKING_NOT_FOUND' });
+      const b = row.b;
+      if (b.status !== 'held' && b.status !== 'confirmed') throw conflict(`This booking is already ${b.status}`, 'NOT_CANCELLABLE');
+      if (row.checkedInAt) throw conflict('Checked-in tickets cannot be cancelled', 'ALREADY_CHECKED_IN');
+      const [e] = await tx.select().from(events).where(eq(events.id, b.eventId)).for('update');
+      if (e.startsAt <= new Date()) throw conflict('The event has already started', 'EVENT_STARTED');
+
+      await tx.update(bookings).set({ status: 'cancelled', cancelledAt: new Date() }).where(eq(bookings.id, b.id));
+      await tx.update(events).set({ seatsLeft: sql`${events.seatsLeft} + ${b.quantity}` }).where(eq(events.id, e.id));
+      return b;
+    });
+    if (cancelled.status === 'confirmed' && cancelled.amount > 0) await this.refund(cancelled);
+    return this.getForUser(user, id);
+  }
+
+  /** Releases seats of holds that ran out. One statement, so it is atomic. */
+  async expireHolds(): Promise<number> {
+    const res = await this.db.execute<{ n: number }>(sql`
+      WITH expired AS (
+        UPDATE bookings SET status = 'expired'
+        WHERE status = 'held' AND hold_expires_at < now()
+        RETURNING event_id, quantity
+      ), totals AS (
+        SELECT event_id, sum(quantity)::int AS q FROM expired GROUP BY event_id
+      ), released AS (
+        UPDATE events SET seats_left = seats_left + totals.q FROM totals WHERE events.id = totals.event_id RETURNING 1
+      )
+      SELECT (SELECT count(*) FROM expired)::int AS n
+    `);
+    return res.rows[0]?.n ?? 0;
+  }
+
+  completeFinishedEvents() {
+    return this.db
+      .update(events)
+      .set({ status: 'completed' })
+      .where(and(eq(events.status, 'published'), sql`${events.endsAt} < now()`));
+  }
+
+  async listForUser(user: AuthUser): Promise<BookingView[]> {
+    return this.views(eq(bookings.userId, user.id));
+  }
+
+  async getForUser(user: AuthUser, id: string): Promise<BookingView> {
+    const [view] = await this.views(and(eq(bookings.userId, user.id), eq(bookings.id, id))!);
+    if (!view) throw new NotFoundException({ message: 'Booking not found', errorCode: 'BOOKING_NOT_FOUND' });
+    return view;
+  }
+
+  private async views(where: ReturnType<typeof eq>): Promise<BookingView[]> {
+    const rows = await this.db
+      .select({ b: bookings, t: tickets, e: { id: events.id, title: events.title, coverUrl: events.coverUrl, startsAt: events.startsAt, currency: events.currency, venue: events.venue } })
+      .from(bookings)
+      .innerJoin(events, eq(events.id, bookings.eventId))
+      .leftJoin(tickets, eq(tickets.bookingId, bookings.id))
+      .where(where)
+      .orderBy(desc(bookings.createdAt))
+      .limit(100);
+    return rows.map(({ b, t, e }) => ({
+      id: b.id,
+      eventId: b.eventId,
+      userId: b.userId,
+      quantity: b.quantity,
+      status: b.status,
+      holdExpiresAt: b.holdExpiresAt.toISOString(),
+      provider: b.provider,
+      amount: b.amount,
+      currency: b.currency,
+      createdAt: b.createdAt.toISOString(),
+      ...(t && b.status === 'confirmed'
+        ? { ticket: { id: t.id, bookingId: b.id, qrToken: t.qrToken, checkedInAt: t.checkedInAt?.toISOString() ?? null } }
+        : {}),
+      event: { ...e, startsAt: e.startsAt.toISOString() },
+    }));
+  }
+}

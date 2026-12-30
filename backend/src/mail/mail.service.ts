@@ -1,0 +1,67 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectEnv } from '../config/env.module.js';
+import type { Env } from '../config/env.js';
+
+export interface Mail {
+  to: { email: string; name?: string };
+  subject: string;
+  html: string;
+  text: string;
+}
+
+const escape = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Sends transactional email through Brevo. Without BREVO_API_KEY, mails are logged instead. */
+@Injectable()
+export class MailService {
+  private readonly log = new Logger(MailService.name);
+
+  constructor(@InjectEnv() private readonly env: Env) {}
+
+  get enabled() {
+    return !!this.env.BREVO_API_KEY;
+  }
+
+  async send(mail: Mail): Promise<void> {
+    if (!this.env.BREVO_API_KEY) {
+      this.log.log(`[mail disabled] to=${mail.to.email} subject="${mail.subject}"\n${mail.text}`);
+      return;
+    }
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': this.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { email: this.env.MAIL_FROM_EMAIL, name: this.env.MAIL_FROM_NAME },
+        to: [mail.to],
+        subject: mail.subject,
+        htmlContent: mail.html,
+        textContent: mail.text,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      // Never log the API key or the full body; the status is enough to debug.
+      this.log.error(`Brevo responded ${res.status} for "${mail.subject}"`);
+      throw new Error('Email could not be sent');
+    }
+  }
+
+  verifyEmail(to: { email: string; name: string }, link: string) {
+    return this.send({
+      to,
+      subject: 'Confirm your EventSphere email',
+      text: `Hi ${to.name},\n\nConfirm your email to activate your account:\n${link}\n\nThe link works for 24 hours.`,
+      html: `<p>Hi ${escape(to.name)},</p><p>Confirm your email to activate your account:</p><p><a href="${escape(link)}">Confirm email</a></p><p>The link works for 24 hours.</p>`,
+    });
+  }
+
+  bookingConfirmed(to: { email: string; name: string }, b: { eventTitle: string; quantity: number; ticketsUrl: string }) {
+    return this.send({
+      to,
+      subject: `Your tickets for ${b.eventTitle}`,
+      text: `Hi ${to.name},\n\nYou're going to ${b.eventTitle} (${b.quantity} ticket${b.quantity > 1 ? 's' : ''}).\nYour QR ticket: ${b.ticketsUrl}`,
+      html: `<p>Hi ${escape(to.name)},</p><p>You're going to <b>${escape(b.eventTitle)}</b> (${b.quantity} ticket${b.quantity > 1 ? 's' : ''}).</p><p><a href="${escape(b.ticketsUrl)}">Open your QR ticket</a></p>`,
+    });
+  }
+}
