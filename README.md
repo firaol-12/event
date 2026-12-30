@@ -7,9 +7,9 @@ Event booking platform: discover events, explore the venue in 360°, book and pa
 ## Structure
 
 ```
-apps/web/          Next.js 16 + TypeScript + Tailwind CSS 4
-apps/api/          NestJS API (next step)
-packages/shared/   shared types and zod validation (used by web, later by api)
+frontend/          Next.js 16 + TypeScript + Tailwind CSS 4
+backend/           NestJS API (next step)
+shared/           shared types and zod validation (used by web, later by api)
 docs/              diagrams
 ```
 
@@ -17,11 +17,11 @@ docs/              diagrams
 
 ```bash
 npm install
-cp apps/web/.env.example apps/web/.env.local   # optional
-npm run dev:web                                 # http://localhost:3000
+cp frontend/.env.example frontend/.env.local   # optional
+npm run dev:frontend                                 # http://localhost:3000
 ```
 
-Production build: `npm run build:web`. Lint: `npm run lint`.
+Production build: `npm run build:frontend`. Lint: `npm run lint`.
 
 ## Demo accounts
 
@@ -46,7 +46,7 @@ Light and dark mode follow the system setting and can be toggled in the navbar.
 
 ## Where the backend plugs in
 
-Every place that will call the API is marked with `TODO(phase N API)` or lives in `apps/web/src/lib/store.ts` (`actions.*`). Security rules that must be enforced on the server, not in the browser:
+Every place that will call the API is marked with `TODO(phase N API)` or lives in `frontend/src/lib/store.ts` (`actions.*`). Security rules that must be enforced on the server, not in the browser:
 
 - Turnstile tokens are verified with Cloudflare siteverify
 - Bookings are confirmed by the Stripe/Chapa webhook, never by the redirect page
@@ -55,4 +55,4 @@ Every place that will call the API is marked with `TODO(phase N API)` or lives i
 
 ## Credits
 
-360° panoramas: Poly Haven (CC0), see `apps/web/public/panoramas/CREDITS.md`. Photos: Unsplash.
+360° panoramas: Poly Haven (CC0), see `frontend/public/panoramas/CREDITS.md`. Photos: Unsplash.
