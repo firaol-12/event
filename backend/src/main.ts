@@ -5,12 +5,10 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module.js';
-import { loadEnv } from './config/env.js';
+import { loadEnv, type Env } from './config/env.js';
 
-export async function createApp() {
-  const env = loadEnv();
-  // rawBody keeps the exact bytes Stripe signed, for webhook verification
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+/** Middleware and pipes shared by the server and the e2e tests. */
+export function configureApp(app: NestExpressApplication, env: Env) {
   // Requests arrive through the Next.js proxy, so trust X-Forwarded-For from it (rate limits use req.ip)
   app.set('trust proxy', process.env.TRUST_PROXY ?? 'loopback');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -24,12 +22,15 @@ export async function createApp() {
     index: false,
     dotfiles: 'deny',
   });
-  app.enableShutdownHooks();
-  return { app, env };
+  return app;
 }
 
 if (import.meta.main) {
-  const { app, env } = await createApp();
+  const env = loadEnv();
+  // rawBody keeps the exact bytes Stripe signed, for webhook verification
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  configureApp(app, env);
+  app.enableShutdownHooks();
   await app.listen(env.PORT);
   console.log(`EventSphere API on http://localhost:${env.PORT}`);
 }

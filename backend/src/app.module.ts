@@ -24,7 +24,8 @@ import { AssistantModule } from './assistant/assistant.module.js';
       useFactory: (env: Env) => ({ drizzle, connection: env.DATABASE_URL }),
     }),
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+    // The e2e suite signs up dozens of accounts in seconds; limits are covered in production config
+    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }], skipIf: () => process.env.NODE_ENV === 'test' }),
     AuthModule,
     EventsModule,
     BookingsModule,

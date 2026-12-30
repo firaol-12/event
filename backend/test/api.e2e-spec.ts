@@ -1,0 +1,290 @@
+import { BadRequestException } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import Stripe from 'stripe';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+
+const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://eventsphere@127.0.0.1:5433/eventsphere_test';
+Object.assign(process.env, {
+  NODE_ENV: 'test',
+  DATABASE_URL: TEST_DB,
+  DEMO_LOGIN: 'true',
+  FRONTEND_URL: 'http://localhost:3000',
+  STRIPE_SECRET_KEY: 'sk_test_e2e',
+  STRIPE_WEBHOOK_SECRET: 'whsec_e2e',
+  BREVO_API_KEY: '',
+});
+
+const { AppModule } = await import('../src/app.module.js');
+const { configureApp } = await import('../src/main.js');
+const { loadEnv } = await import('../src/config/env.js');
+const { TurnstileService } = await import('../src/auth/turnstile.service.js');
+const { BookingsService } = await import('../src/bookings/bookings.service.js');
+const { seed } = await import('../src/db/seed-runner.js');
+const schema = await import('../src/db/schema.js');
+
+const db = drizzle(TEST_DB);
+let app: NestExpressApplication;
+let server: App;
+
+// Turnstile is Cloudflare's job; here "ok" passes and anything else fails
+const turnstile = {
+  verify: async (token: string) => {
+    if (token !== 'ok') throw new BadRequestException({ message: 'failed', errorCode: 'TURNSTILE_FAILED' });
+  },
+};
+
+beforeAll(async () => {
+  await db.execute(sql`DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; CREATE SCHEMA public;`);
+  await migrate(db, { migrationsFolder: './drizzle' });
+  await seed(db, () => {});
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(TurnstileService)
+    .useValue(turnstile)
+    .compile();
+  app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true, logger: false });
+  configureApp(app, loadEnv());
+  await app.init();
+  server = app.getHttpServer();
+}, 60_000);
+
+afterAll(async () => {
+  await app?.close();
+  await db.$client.end();
+});
+
+/** Registers and verifies a new account, returning a cookie-carrying agent. */
+async function newUser(type: 'customer' | 'organizer' = 'customer') {
+  const email = `u${Math.random().toString(36).slice(2, 10)}@test.dev`;
+  const reg = await request(server)
+    .post('/auth/register')
+    .send({ name: 'Test User', email, password: 'secret123', accountType: type, organizationName: 'Test Org', turnstileToken: 'ok' })
+    .expect(201);
+  const token = new URL(reg.body.devVerifyUrl).searchParams.get('token');
+  const agent = request.agent(server);
+  await agent.post('/auth/verify-email').send({ token }).expect(200);
+  return { agent, email };
+}
+
+const demo = async (role: 'customer' | 'organizer' | 'admin') => {
+  const agent = request.agent(server);
+  await agent.post('/auth/demo-login').send({ role }).expect(200);
+  return agent;
+};
+
+const seatsOf = async (id: string) => (await db.select().from(schema.events).where(eq(schema.events.id, id)))[0].seatsLeft;
+
+describe('auth', () => {
+  it('registers, blocks login until the email is verified, then signs in', async () => {
+    const email = 'flow@test.dev';
+    const body = { name: 'Flow', email, password: 'secret123', accountType: 'customer', turnstileToken: 'ok' };
+    const reg = await request(server).post('/auth/register').send(body).expect(201);
+    expect(reg.body.devVerifyUrl).toContain('/verify-email?token=');
+
+    const login = { email, password: 'secret123', turnstileToken: 'ok' };
+    const blocked = await request(server).post('/auth/login').send(login).expect(403);
+    expect(blocked.body.errorCode).toBe('EMAIL_NOT_VERIFIED');
+
+    const token = new URL(reg.body.devVerifyUrl).searchParams.get('token');
+    await request(server).post('/auth/verify-email').send({ token }).expect(200);
+    await request(server).post('/auth/verify-email').send({ token }).expect(404); // single use
+
+    const agent = request.agent(server);
+    const res = await agent.post('/auth/login').send(login).expect(200);
+    expect(res.headers['set-cookie']?.[0]).toMatch(/es_session=.*HttpOnly.*SameSite=Lax/i);
+    const me = await agent.get('/auth/me').expect(200);
+    expect(me.body.user).toMatchObject({ email, role: 'customer', emailVerified: true });
+
+    await agent.post('/auth/logout').expect(204);
+    expect((await agent.get('/auth/me')).body.user).toBeNull();
+  });
+
+  it('answers the same for an existing email (no account discovery)', async () => {
+    const body = { name: 'Xy', email: 'hanna@demo.eventsphere.dev', password: 'secret123', accountType: 'customer', turnstileToken: 'ok' };
+    const res = await request(server).post('/auth/register').send(body).expect(201);
+    expect(res.body).toEqual({ email: 'hanna@demo.eventsphere.dev' });
+  });
+
+  it('rejects a wrong password and a failed human check', async () => {
+    await request(server).post('/auth/login').send({ email: 'hanna@demo.eventsphere.dev', password: 'wrong-pass1', turnstileToken: 'ok' }).expect(401);
+    await request(server).post('/auth/login').send({ email: 'hanna@demo.eventsphere.dev', password: 'eventsphere-demo1', turnstileToken: 'bad' }).expect(400);
+  });
+
+  it('blocks state-changing requests from other sites', async () => {
+    const agent = await demo('customer');
+    const res = await agent.post('/bookings').set('origin', 'https://evil.example').send({ eventId: 'devfest-addis', quantity: 1 }).expect(403);
+    expect(res.body.errorCode).toBe('BAD_ORIGIN');
+  });
+
+  it('enforces roles', async () => {
+    const customer = await demo('customer');
+    await customer.get('/organizer/overview').expect(403);
+    await customer.get('/admin/overview').expect(403);
+    await request(server).get('/bookings').expect(401);
+  });
+});
+
+describe('bookings', () => {
+  it('never sells more seats than exist when buyers race for the last ones', async () => {
+    await db.update(schema.events).set({ seatsLeft: 5 }).where(eq(schema.events.id, 'hawassa-lake-run'));
+    const buyers = await Promise.all(Array.from({ length: 6 }, () => newUser()));
+    const results = await Promise.all(buyers.map((b) => b.agent.post('/bookings').send({ eventId: 'hawassa-lake-run', quantity: 2 })));
+    const ok = results.filter((r) => r.status === 201);
+    expect(ok).toHaveLength(2);
+    expect(results.filter((r) => r.status === 409).every((r) => r.body.errorCode === 'NOT_ENOUGH_SEATS')).toBe(true);
+    expect(await seatsOf('hawassa-lake-run')).toBe(1);
+  }, 30_000);
+
+  it('releases seats when a hold expires and refuses to check it out', async () => {
+    const { agent } = await newUser();
+    const before = await seatsOf('ethio-groove-open-air');
+    const hold = await agent.post('/bookings').send({ eventId: 'ethio-groove-open-air', quantity: 3 }).expect(201);
+    expect(await seatsOf('ethio-groove-open-air')).toBe(before - 3);
+
+    await db.update(schema.bookings).set({ holdExpiresAt: new Date(Date.now() - 1000) }).where(eq(schema.bookings.id, hold.body.id));
+    expect(await app.get(BookingsService).expireHolds()).toBeGreaterThanOrEqual(1);
+    expect(await seatsOf('ethio-groove-open-air')).toBe(before);
+
+    const res = await agent.post(`/bookings/${hold.body.id}/checkout`).send({}).expect(409);
+    expect(res.body.errorCode).toBe('HOLD_EXPIRED');
+  });
+
+  it('confirms free events at once and cancelling gives the seats back', async () => {
+    const { agent } = await newUser();
+    const before = await seatsOf('devfest-addis');
+    const hold = await agent.post('/bookings').send({ eventId: 'devfest-addis', quantity: 2 }).expect(201);
+    const checkout = await agent.post(`/bookings/${hold.body.id}/checkout`).send({}).expect(200);
+    expect(checkout.body).toEqual({ status: 'confirmed' });
+    const view = await agent.get(`/bookings/${hold.body.id}`).expect(200);
+    expect(view.body.ticket.qrToken).toMatch(/^ES-/);
+
+    await agent.post(`/bookings/${hold.body.id}/cancel`).expect(200);
+    expect(await seatsOf('devfest-addis')).toBe(before);
+  });
+
+  it("hides other users' bookings", async () => {
+    const a = await newUser();
+    const b = await newUser();
+    const hold = await a.agent.post('/bookings').send({ eventId: 'devfest-addis', quantity: 1 }).expect(201);
+    await b.agent.get(`/bookings/${hold.body.id}`).expect(404);
+    await b.agent.post(`/bookings/${hold.body.id}/cancel`).expect(404);
+  });
+});
+
+describe('stripe webhook', () => {
+  const stripe = new Stripe('sk_test_e2e');
+  const sign = (payload: string) => stripe.webhooks.generateTestHeaderString({ payload, secret: 'whsec_e2e' });
+  const paidEvent = (id: string, bookingId: string, amountTotal: number) =>
+    JSON.stringify({
+      id,
+      object: 'event',
+      type: 'checkout.session.completed',
+      data: { object: { id: `cs_${id}`, object: 'checkout.session', payment_status: 'paid', amount_total: amountTotal, currency: 'etb', metadata: { bookingId }, payment_intent: `pi_${id}` } },
+    });
+
+  it('confirms only with a valid signature and the right amount, once', async () => {
+    const { agent } = await newUser();
+    const hold = await agent.post('/bookings').send({ eventId: 'addis-jazz-night', quantity: 2 }).expect(201);
+    const id = hold.body.id as string;
+
+    const bad = paidEvent('evt_bad', id, 130000);
+    await request(server).post('/payments/stripe/webhook').set('stripe-signature', 't=1,v1=deadbeef').set('content-type', 'application/json').send(bad).expect(401);
+
+    const wrong = paidEvent('evt_wrong', id, 100);
+    await request(server).post('/payments/stripe/webhook').set('stripe-signature', sign(wrong)).set('content-type', 'application/json').send(wrong).expect(200);
+    expect((await agent.get(`/bookings/${id}`)).body.status).toBe('held');
+
+    const good = paidEvent('evt_good', id, 130000);
+    for (let i = 0; i < 2; i++) {
+      await request(server).post('/payments/stripe/webhook').set('stripe-signature', sign(good)).set('content-type', 'application/json').send(good).expect(200);
+    }
+    const view = (await agent.get(`/bookings/${id}`)).body;
+    expect(view.status).toBe('confirmed');
+    expect(view.provider).toBe('stripe');
+    const ticketCount = await db.select().from(schema.tickets).where(eq(schema.tickets.bookingId, id));
+    expect(ticketCount).toHaveLength(1);
+  });
+});
+
+describe('organizer portal', () => {
+  it("can't check in tickets of another organizer's event", async () => {
+    const [foreign] = await db
+      .select({ qr: schema.tickets.qrToken })
+      .from(schema.tickets)
+      .innerJoin(schema.bookings, eq(schema.bookings.id, schema.tickets.bookingId))
+      .where(eq(schema.bookings.eventId, 'devfest-addis'))
+      .limit(1);
+    const sound = await demo('organizer'); // Addis Sound Collective
+    const res = await sound.post('/organizer/check-in').send({ qrToken: foreign.qr }).expect(200);
+    expect(res.body).toEqual({ ok: false, message: 'Ticket not found' });
+  });
+
+  it('checks a ticket in once', async () => {
+    const { agent } = await newUser();
+    const hold = await agent.post('/bookings').send({ eventId: 'rooftop-dj-session', quantity: 1 }).expect(201);
+    const [b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, hold.body.id));
+    await db.update(schema.bookings).set({ status: 'confirmed' }).where(eq(schema.bookings.id, b.id));
+    await db.insert(schema.tickets).values({ bookingId: b.id, qrToken: 'ES-e2e-checkin' });
+
+    const sound = await demo('organizer');
+    expect((await sound.post('/organizer/check-in').send({ qrToken: 'ES-e2e-checkin' })).body.ok).toBe(true);
+    expect((await sound.post('/organizer/check-in').send({ qrToken: 'ES-e2e-checkin' })).body.message).toBe('Already checked in');
+  });
+
+  it('lets a pending organizer save drafts but only publish after admin approval', async () => {
+    const { agent } = await newUser('organizer');
+    const fields = {
+      title: 'E2E Launch Party',
+      description: 'A party to check that the organizer flow works from start to end.',
+      category: 'nightlife',
+      startsAt: '2030-05-01T18:00:00.000Z',
+      endsAt: '2030-05-01T23:00:00.000Z',
+      venue: 'Test Hall',
+      city: 'Adama',
+      minAge: '18',
+      price: '250',
+      currency: 'ETB',
+      capacity: '80',
+    };
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4380000000049454e44ae426082', 'hex');
+
+    const send = (intent: string) => {
+      let req = agent.post('/organizer/events').field('intent', intent);
+      for (const [k, v] of Object.entries(fields)) req = req.field(k, v);
+      return req;
+    };
+    const denied = await send('publish').expect(403);
+    expect(denied.body.errorCode).toBe('ORGANIZER_NOT_APPROVED');
+
+    const fake = await send('draft').attach('poster', Buffer.from('<svg></svg>'), 'x.png').expect(400);
+    expect(fake.body.errorCode).toBe('BAD_FILE_TYPE');
+
+    const draft = await send('draft').attach('poster', png, 'poster.png').expect(201);
+    expect(draft.body.status).toBe('draft');
+    expect((await request(server).get(`/events/${draft.body.id}`)).status).toBe(404);
+
+    const me = (await agent.get('/auth/me')).body.user;
+    const admin = await demo('admin');
+    await admin.patch(`/admin/organizers/${me.organizerId}`).send({ status: 'approved' }).expect(200);
+
+    await agent.post(`/organizer/events/${draft.body.id}/publish`).expect(200);
+    const pub = await request(server).get(`/events/${draft.body.id}`).expect(200);
+    expect(pub.body).toMatchObject({ title: 'E2E Launch Party', price: 250, seatsLeft: 80, status: 'published' });
+    expect(pub.body.coverUrl).toMatch(/\/uploads\/[\w-]+\.png$/);
+  });
+});
+
+describe('assistant', () => {
+  it('finds events and never cancels without the user confirming', async () => {
+    const found = await request(server).post('/assistant').send({ message: 'free tech events in Addis' }).expect(200);
+    expect(found.body.kind).toBe('events');
+    expect(found.body.events.every((e: { price: number }) => e.price === 0)).toBe(true);
+
+    const signedOut = await request(server).post('/assistant').send({ message: 'cancel my booking' }).expect(200);
+    expect(signedOut.body.kind).toBe('text');
+  });
+});
