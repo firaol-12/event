@@ -4,7 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LayoutGrid, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
 import { EventPin, Masonry } from "./event-pin";
-import { CATEGORIES, CITIES, upcomingEvents } from "@/lib/data";
+import type { EventItem } from "@eventsphere/shared";
+import { CATEGORIES, CITIES } from "@/lib/data";
 import { filterEvents } from "@/lib/filter";
 import { cn } from "@/lib/cn";
 
@@ -13,7 +14,7 @@ const EventMap = dynamic(() => import("./event-map").then((m) => m.EventMap), {
   loading: () => <div className="h-[560px] animate-pulse rounded-3xl bg-surface" />,
 });
 
-export function EventsExplorer() {
+export function EventsExplorer({ events }: { events: EventItem[] }) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -29,7 +30,7 @@ export function EventsExplorer() {
     sort: params.get("sort") ?? "date",
   };
   const view = params.get("view") === "map" ? "map" : "grid";
-  const results = useMemo(() => filterEvents(upcomingEvents(), f), [params]); // eslint-disable-line react-hooks/exhaustive-deps
+  const results = useMemo(() => filterEvents(events, f), [events, params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function update(patch: Record<string, string | null>) {
     const next = new URLSearchParams(params);

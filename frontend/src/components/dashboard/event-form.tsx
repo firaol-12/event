@@ -7,7 +7,7 @@ import { eventFormSchema } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "@/components/auth/field";
 import { CATEGORIES, CITIES } from "@/lib/data";
-import { actions } from "@/lib/store";
+import { api, fieldErrorsFrom } from "@/lib/api";
 
 const MAX_IMAGE_MB = 8;
 
@@ -16,6 +16,9 @@ export function EventForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [poster, setPoster] = useState<string | null>(null);
   const [panoName, setPanoName] = useState<string | null>(null);
+  const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [panoFile, setPanoFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => () => { if (poster) URL.revokeObjectURL(poster); }, [poster]);
 
@@ -31,11 +34,16 @@ export function EventForm() {
       delete next[kind];
       return next;
     });
-    if (kind === "poster") setPoster(URL.createObjectURL(f));
-    else setPanoName(f.name);
+    if (kind === "poster") {
+      setPoster(URL.createObjectURL(f));
+      setPosterFile(f);
+    } else {
+      setPanoName(f.name);
+      setPanoFile(f);
+    }
   }
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>, publish: boolean) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>, publish: boolean) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const num = (k: string) => (fd.get(k) === "" ? NaN : Number(fd.get(k)));
@@ -58,16 +66,23 @@ export function EventForm() {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    // TODO(phase 2 API): POST /organizer/events with media uploads
-    actions.addEvent({
-      title: parsed.data.title,
-      startsAt: new Date(parsed.data.startsAt).toISOString(),
-      city: parsed.data.city,
-      price: parsed.data.price,
-      capacity: parsed.data.capacity,
-      status: publish ? "published" : "draft",
-    });
-    router.push("/dashboard");
+    // datetime-local has no time zone; send ISO times so the API stores the moment the organizer meant
+    const body = new FormData();
+    for (const [k, v] of Object.entries(parsed.data)) if (v !== undefined) body.set(k, String(v));
+    body.set("startsAt", new Date(parsed.data.startsAt).toISOString());
+    body.set("endsAt", new Date(parsed.data.endsAt).toISOString());
+    body.set("intent", publish ? "publish" : "draft");
+    if (posterFile) body.set("poster", posterFile);
+    if (panoFile) body.set("panorama", panoFile);
+    setSaving(true);
+    try {
+      await api("/organizer/events", { method: "POST", body });
+      router.push("/dashboard");
+    } catch (err) {
+      setSaving(false);
+      setErrors(fieldErrorsFrom(err));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   const select = "h-12 w-full rounded-2xl border border-transparent bg-surface-2 px-4 text-sm outline-none focus:border-primary";
@@ -82,6 +97,7 @@ export function EventForm() {
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight">Create event</h1>
         <p className="mt-1 text-sm text-muted">Fill in the details. You can save a draft and publish later.</p>
+        {errors.form && <p className="mt-4 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{errors.form}</p>}
       </div>
 
       <section className="grid gap-4 rounded-3xl bg-surface p-6 shadow-sm md:grid-cols-[220px_1fr]">
@@ -148,8 +164,8 @@ export function EventForm() {
       </section>
 
       <div className="flex justify-end gap-3">
-        <Button type="submit" value="draft" variant="outline">Save draft</Button>
-        <Button type="submit" value="publish">Publish event</Button>
+        <Button type="submit" value="draft" variant="outline" disabled={saving}>Save draft</Button>
+        <Button type="submit" value="publish" disabled={saving}>{saving ? "Saving…" : "Publish event"}</Button>
       </div>
     </form>
   );

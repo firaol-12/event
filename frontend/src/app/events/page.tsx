@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EventsExplorer } from "@/components/events/events-explorer";
+import { getUpcomingEvents } from "@/lib/server-data";
 
 export const metadata: Metadata = { title: "Explore events" };
 
@@ -13,8 +14,12 @@ export default function EventsPage() {
         <p className="mt-2 text-muted">Filter by city, date, price and age, or switch to the map.</p>
       </header>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-surface" />}>
-        <EventsExplorer />
+        <Explorer />
       </Suspense>
     </div>
   );
+}
+
+async function Explorer() {
+  return <EventsExplorer events={await getUpcomingEvents()} />;
 }

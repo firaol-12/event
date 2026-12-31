@@ -1,15 +1,15 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
-import type { EventCategory } from "@eventsphere/shared";
+import type { EventCategory, EventItem } from "@eventsphere/shared";
 import { EventPin, Masonry } from "@/components/events/event-pin";
 import { LinkButton } from "@/components/ui/button";
-import { CATEGORIES, upcomingEvents } from "@/lib/data";
+import { CATEGORIES } from "@/lib/data";
 import { cn } from "@/lib/cn";
 
-export function TrendingFeed() {
+export function TrendingFeed({ events }: { events: EventItem[] }) {
   const [cat, setCat] = useState<EventCategory | "all">("all");
-  const list = upcomingEvents().filter((e) => cat === "all" || e.category === cat);
+  const list = events.filter((e) => cat === "all" || e.category === cat);
 
   return (
     <section className="mx-auto mt-24 max-w-6xl px-6">

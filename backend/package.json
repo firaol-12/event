@@ -21,7 +21,8 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "nest build && node --env-file-if-exists=.env dist/db/seed.js"
+    "db:seed": "nest build && node --env-file-if-exists=.env dist/db/seed.js",
+    "db:start": "bash scripts/db-local.sh"
   },
   "dependencies": {
     "@eventsphere/shared": "*",

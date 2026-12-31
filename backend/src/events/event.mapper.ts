@@ -5,7 +5,7 @@ type EventRow = typeof events.$inferSelect;
 type MediaRow = typeof eventMedia.$inferSelect;
 type OrganizerRow = typeof organizers.$inferSelect;
 
-export function toEventItem(e: EventRow, media: MediaRow[]): EventItem {
+export function toEventItem(e: EventRow, media: MediaRow[], org?: OrganizerRow): EventItem {
   return {
     id: e.id,
     organizerId: e.organizerId,
@@ -29,6 +29,7 @@ export function toEventItem(e: EventRow, media: MediaRow[]): EventItem {
       .filter((m) => m.eventId === e.id)
       .sort((a, b) => a.position - b.position)
       .map((m) => ({ id: m.id, type: m.type, url: m.url, ...(m.hotspots ? { hotspots: m.hotspots } : {}) })),
+    ...(org ? { organizer: { id: org.id, name: org.name, avatarUrl: org.avatarUrl, verified: org.verified } } : {}),
   };
 }
 

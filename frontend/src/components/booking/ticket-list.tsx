@@ -2,17 +2,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
-import { CalendarDays, CheckCircle2, MapPin, PartyPopper, Ticket as TicketIcon, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, Loader2, MapPin, PartyPopper, Ticket as TicketIcon, X } from "lucide-react";
+import type { BookingView } from "@eventsphere/shared";
 import { Button, LinkButton } from "@/components/ui/button";
-import { getEvent } from "@/lib/data";
-import { actions, useDemoStore, type DemoBooking } from "@/lib/store";
+import { api, ApiRequestError } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import { formatLongDate, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-const statusStyle: Record<DemoBooking["status"], string> = {
+const statusStyle: Record<BookingView["status"], string> = {
   confirmed: "bg-green-500/15 text-green-600 dark:text-green-400",
   held: "bg-amber-400/20 text-amber-600 dark:text-amber-400",
   cancelled: "bg-fg/10 text-muted",
@@ -20,10 +21,49 @@ const statusStyle: Record<DemoBooking["status"], string> = {
 };
 
 export function TicketList() {
-  const user = useDemoStore((s) => s.user);
-  const bookings = useDemoStore((s) => s.bookings).filter((b) => b.userId === user?.id && b.status !== "expired");
+  const { user } = useSession();
   const newId = useSearchParams().get("new");
+  const [all, setAll] = useState<BookingView[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  const bookings = (all ?? []).filter((b) => b.status !== "expired");
+  const pending = !!newId && all?.find((b) => b.id === newId)?.status === "held";
+
+  const load = useCallback(
+    () =>
+      api<BookingView[]>("/bookings", { cache: "no-store" })
+        .then((list) => {
+          setAll(list);
+          setError(null);
+        })
+        .catch((err) => setError(err instanceof ApiRequestError ? err.message : "Could not load your tickets")),
+    [],
+  );
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // After a redirect from Stripe/Chapa the webhook may land a few seconds later; poll until it does
+  useEffect(() => {
+    if (!pending) return;
+    let tries = 0;
+    const t = setInterval(() => {
+      if (++tries > 30) return clearInterval(t);
+      void load();
+    }, 2000);
+    return () => clearInterval(t);
+  }, [pending, load]);
+
+  async function cancel(id: string) {
+    setConfirmCancel(null);
+    try {
+      const updated = await api<BookingView>(`/bookings/${id}/cancel`, { method: "POST" });
+      setAll((list) => list?.map((b) => (b.id === id ? updated : b)) ?? null);
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Could not cancel the booking");
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-28 sm:px-6">
@@ -41,8 +81,16 @@ export function TicketList() {
 
       <h1 className="text-3xl font-extrabold tracking-tight">My tickets</h1>
       <p className="mt-1 text-muted">Show the QR code at the entrance.</p>
+      {error && <p className="mt-6 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{error}</p>}
+      {pending && (
+        <p className="mt-6 flex items-center gap-2 rounded-2xl bg-primary/10 p-4 text-sm font-medium text-primary" role="status">
+          <Loader2 className="size-4 animate-spin" /> Waiting for the payment provider to confirm your payment…
+        </p>
+      )}
 
-      {bookings.length === 0 ? (
+      {all === null && !error ? (
+        <div className="mt-8 h-40 animate-pulse rounded-[2rem] bg-surface" />
+      ) : bookings.length === 0 ? (
         <div className="mt-10 rounded-[2rem] bg-surface p-12 text-center">
           <TicketIcon className="mx-auto size-10 text-muted" />
           <p className="mt-4 font-semibold">No tickets yet</p>
@@ -51,8 +99,7 @@ export function TicketList() {
       ) : (
         <ul className="mt-8 space-y-5">
           {bookings.map((b, i) => {
-            const e = getEvent(b.eventId);
-            if (!e) return null;
+            const e = b.event;
             return (
               <motion.li
                 key={b.id}
@@ -69,12 +116,12 @@ export function TicketList() {
                     <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize", statusStyle[b.status])}>{b.status}</span>
                     <Link href={`/events/${e.id}`} className="mt-1.5 block font-bold hover:text-primary">{e.title}</Link>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted"><CalendarDays className="size-3.5" /> {formatLongDate(e.startsAt)} · {formatTime(e.startsAt)}</p>
-                    <p className="flex items-center gap-1.5 text-xs text-muted"><MapPin className="size-3.5" /> {e.location.venue}</p>
+                    <p className="flex items-center gap-1.5 text-xs text-muted"><MapPin className="size-3.5" /> {e.venue}</p>
                     <p className="mt-2 text-sm">{b.quantity} × ticket · <b>{formatPrice(b.amount, e.currency)}</b> <span className="text-xs uppercase text-muted">({b.provider})</span></p>
                     {b.status === "confirmed" && !b.ticket?.checkedInAt && (
                       <button onClick={() => setConfirmCancel(b.id)} className="mt-3 text-xs font-semibold text-accent hover:underline">Cancel booking</button>
                     )}
-                    {b.status === "held" && <LinkButton href={`/events/${e.id}/book`} size="sm" className="mt-3">Book again</LinkButton>}
+                    {b.status === "held" && !pending && <LinkButton href={`/events/${e.id}/book`} size="sm" className="mt-3">Book again</LinkButton>}
                   </div>
                 </div>
                 {b.status === "confirmed" && b.ticket && (
@@ -106,7 +153,7 @@ export function TicketList() {
               <p className="mt-2 text-sm text-muted">Your seats will be released. Paid bookings are refunded to the original payment method.</p>
               <div className="mt-6 flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => setConfirmCancel(null)}>Keep it</Button>
-                <Button variant="accent" className="flex-1" onClick={() => { actions.cancelBooking(confirmCancel); setConfirmCancel(null); }}>Yes, cancel</Button>
+                <Button variant="accent" className="flex-1" onClick={() => cancel(confirmCancel)}>Yes, cancel</Button>
               </div>
             </motion.div>
           </motion.div>

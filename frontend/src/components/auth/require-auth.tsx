@@ -3,18 +3,17 @@ import { usePathname } from "next/navigation";
 import { Lock } from "lucide-react";
 import type { Role } from "@eventsphere/shared";
 import { LinkButton } from "@/components/ui/button";
-import { useDemoStore, useHydrated } from "@/lib/store";
+import { useSession } from "@/lib/session";
 
 /**
  * Client-side gate for a nicer UX only. Real access control is enforced by the API
- * (JWT cookie + role checks + organizer_id filtering).
+ * (session cookie + role checks + organizer_id filtering).
  */
 export function RequireAuth({ roles, children }: { roles?: Role[]; children: React.ReactNode }) {
-  const user = useDemoStore((s) => s.user);
-  const hydrated = useHydrated();
+  const { user, status } = useSession();
   const pathname = usePathname();
 
-  if (!hydrated) return <div className="mx-auto mt-32 h-64 max-w-3xl animate-pulse rounded-[2rem] bg-surface" />;
+  if (status === "loading") return <div className="mx-auto mt-32 h-64 max-w-3xl animate-pulse rounded-[2rem] bg-surface" />;
 
   if (!user || (roles && !roles.includes(user.role))) {
     return (

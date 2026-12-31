@@ -5,13 +5,12 @@ import { motion } from "motion/react";
 import { CalendarDays, Rotate3d } from "lucide-react";
 import type { EventItem } from "@eventsphere/shared";
 import { Avatar } from "@/components/ui/avatar";
-import { getOrganizer } from "@/lib/data";
 import { formatDate, formatPrice, formatTime, seatsLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 /** Pinterest-style card for masonry grids. */
 export function EventPin({ event, index = 0, showOrganizer = true }: { event: EventItem; index?: number; showOrganizer?: boolean }) {
-  const org = getOrganizer(event.organizerId);
+  const org = event.organizer;
   const has360 = event.media.some((m) => m.type === "panorama");
   const low = event.seatsLeft > 0 && event.seatsLeft <= 10;
   const soldOut = event.seatsLeft === 0;

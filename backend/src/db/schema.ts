@@ -148,13 +148,19 @@ export const reviews = pgTable(
     eventId: text('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
+    /** Null for seeded reviews */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     userName: text('user_name').notNull(),
     avatarUrl: text('avatar_url').notNull(),
     rating: integer().notNull(),
     comment: text().notNull(),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
-  (t) => [index('reviews_event_idx').on(t.eventId), check('reviews_rating_check', sql`${t.rating} BETWEEN 1 AND 5`)],
+  (t) => [
+    index('reviews_event_idx').on(t.eventId),
+    uniqueIndex('reviews_event_user_key').on(t.eventId, t.userId),
+    check('reviews_rating_check', sql`${t.rating} BETWEEN 1 AND 5`),
+  ],
 );
 
 export const bookings = pgTable(

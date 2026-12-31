@@ -3,12 +3,12 @@ import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
 import type { EventItem } from "@eventsphere/shared";
 import { LinkButton } from "@/components/ui/button";
-import { CATEGORIES, events } from "@/lib/data";
+import { CATEGORIES } from "@/lib/data";
 import { formatDate, formatPrice } from "@/lib/format";
 
 // Tilted columns of event cards that scroll up and down forever (r.jpeg style).
 // Pure CSS animation, so it costs nothing on the main thread. Hover pauses it.
-export function EventWall() {
+export function EventWall({ events }: { events: EventItem[] }) {
   const pool = events;
   const cols = [0, 1, 2, 3, 4].map((c) => pool.filter((_, i) => i % 5 === c));
 

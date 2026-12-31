@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, CalendarDays, CreditCard, Loader2, MapPin, Minus, Plus, ShieldCheck, Timer } from "lucide-react";
-import { MAX_TICKETS_PER_BOOKING, bookingSchema, type EventItem, type PaymentProvider } from "@eventsphere/shared";
+import { MAX_TICKETS_PER_BOOKING, bookingSchema, type BookingView, type CheckoutResult, type EventItem, type PaymentProvider } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
-import { actions, useDemoStore, type DemoBooking } from "@/lib/store";
+import { api, ApiRequestError } from "@/lib/api";
 import { formatLongDate, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -17,35 +17,53 @@ export function BookingFlow({ event }: { event: EventItem }) {
   const router = useRouter();
   const [qty, setQty] = useState(1);
   const [step, setStep] = useState<Step>("quantity");
-  const [bookingId, setBookingId] = useState<string | null>(null);
+  const [booking, setBooking] = useState<BookingView | null>(null);
   const [provider, setProvider] = useState<Exclude<PaymentProvider, "free">>(event.currency === "ETB" ? "chapa" : "stripe");
-  const booking = useDemoStore((s) => s.bookings.find((b) => b.id === bookingId));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const free = event.price === 0;
   const max = Math.min(MAX_TICKETS_PER_BOOKING, event.seatsLeft);
   const total = event.price * qty;
 
-  function hold() {
+  const fail = (err: unknown) => {
+    setBusy(false);
+    if (err instanceof ApiRequestError && err.errorCode === "HOLD_EXPIRED") return setStep("expired");
+    setError(err instanceof ApiRequestError ? err.message : "Could not reach the server. Try again.");
+  };
+
+  // The API locks the event row and holds the seats for 10 minutes
+  async function hold() {
     const parsed = bookingSchema.safeParse({ eventId: event.id, quantity: qty });
     if (!parsed.success) return;
-    const b = actions.createHold(event.id, qty, total);
-    setBookingId(b.id);
-    setStep("pay");
+    setError(null);
+    setBusy(true);
+    try {
+      setBooking(await api<BookingView>("/bookings", { method: "POST", json: parsed.data }));
+      setStep("pay");
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function pay() {
+  // Free: confirmed at once. Paid: we go to the provider's checkout, and the provider's webhook
+  // to our server confirms the booking. This page never marks anything as paid.
+  async function pay() {
     if (!booking) return;
-    if (free) {
-      actions.confirmBooking(booking.id, "free");
-      router.push(`/tickets?new=${booking.id}`);
-      return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api<CheckoutResult>(`/bookings/${booking.id}/checkout`, { method: "POST", json: free ? {} : { provider } });
+      if (res.redirectUrl) {
+        setStep("redirecting");
+        window.location.assign(res.redirectUrl);
+      } else {
+        router.push(`/tickets?new=${booking.id}`);
+      }
+    } catch (err) {
+      fail(err);
     }
-    // Real flow: API creates a Stripe/Chapa checkout session and we redirect to it.
-    // The booking is confirmed by the provider webhook, not by this page.
-    setStep("redirecting");
-    setTimeout(() => {
-      actions.confirmBooking(booking.id, provider);
-      router.push(`/tickets?new=${booking.id}`);
-    }, 1800);
   }
 
   return (
@@ -56,6 +74,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="rounded-[2rem] bg-surface p-6 shadow-sm sm:p-8">
           <Stepper step={step} free={free} />
+          {error && <p className="mt-4 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{error}</p>}
           <AnimatePresence mode="wait">
             {step === "quantity" && (
               <motion.div key="q" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
@@ -83,7 +102,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
                     </ul>
                   </div>
                 )}
-                <Button onClick={hold} size="lg" className="mt-8 w-full" disabled={max < 1}>
+                <Button onClick={hold} size="lg" className="mt-8 w-full" disabled={max < 1 || busy}>
                   <Timer className="size-4" /> Hold {qty} {qty === 1 ? "seat" : "seats"} for 10 minutes
                 </Button>
               </motion.div>
@@ -91,7 +110,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
 
             {step === "pay" && booking && (
               <motion.div key="p" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                <HoldTimer booking={booking} onExpire={() => { actions.expireBooking(booking.id); setStep("expired"); }} />
+                <HoldTimer booking={booking} onExpire={() => setStep("expired")} />
                 {free ? (
                   <>
                     <h1 className="mt-6 text-2xl font-bold">Confirm your free spot</h1>
@@ -107,7 +126,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
                     </div>
                   </>
                 )}
-                <Button onClick={pay} size="lg" variant="accent" className="mt-8 w-full">
+                <Button onClick={pay} size="lg" variant="accent" className="mt-8 w-full" disabled={busy}>
                   {free ? "Confirm booking" : <><CreditCard className="size-4" /> Pay {formatPrice(total, event.currency)} with {provider === "chapa" ? "Chapa" : "Stripe"}</>}
                 </Button>
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
@@ -119,7 +138,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
             {step === "redirecting" && (
               <motion.div key="r" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid place-items-center py-20 text-center">
                 <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="mt-4 font-semibold">Redirecting to {provider === "chapa" ? "Chapa" : "Stripe"} test checkout…</p>
+                <p className="mt-4 font-semibold">Redirecting to {provider === "chapa" ? "Chapa" : "Stripe"} checkout…</p>
                 <p className="mt-1 text-sm text-muted">Waiting for payment confirmation</p>
               </motion.div>
             )}
@@ -129,7 +148,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
                 <Timer className="mx-auto size-10 text-accent" />
                 <h1 className="mt-4 text-xl font-bold">Your hold expired</h1>
                 <p className="mt-1 text-sm text-muted">The seats went back on sale. You can try again.</p>
-                <Button className="mt-6" onClick={() => { setBookingId(null); setStep("quantity"); }}>Start again</Button>
+                <Button className="mt-6" onClick={() => { setBooking(null); setError(null); setStep("quantity"); }}>Start again</Button>
               </motion.div>
             )}
           </AnimatePresence>
@@ -182,7 +201,7 @@ function ProviderCard({ id, selected, onSelect, title, text, color }: { id: stri
   );
 }
 
-function HoldTimer({ booking, onExpire }: { booking: DemoBooking; onExpire: () => void }) {
+function HoldTimer({ booking, onExpire }: { booking: BookingView; onExpire: () => void }) {
   const end = new Date(booking.holdExpiresAt).getTime();
   const [now, setNow] = useState(() => Date.now());
   const left = Math.max(0, end - now);

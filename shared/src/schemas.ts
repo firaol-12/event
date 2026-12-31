@@ -87,3 +87,9 @@ export const resendVerificationSchema = z.object({
 export const verifyEmailSchema = z.object({
   token: z.string().min(20).max(200),
 });
+
+export const reviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().min(2, "Write a short comment").max(500),
+});
+export type ReviewInput = z.infer<typeof reviewSchema>;

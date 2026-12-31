@@ -8,6 +8,7 @@ import { registerSchema } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";
+import { api, fieldErrorsFrom } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 export function RegisterForm() {
@@ -17,8 +18,9 @@ export function RegisterForm() {
   const [token, setToken] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [widget, setWidget] = useState(0);
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const parsed = registerSchema.safeParse({
@@ -32,8 +34,18 @@ export function RegisterForm() {
     if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
     setErrors({});
     setLoading(true);
-    // TODO(phase 1 API): POST /auth/register -> Brevo sends the verification email
-    setTimeout(() => router.push(`/verify-email?email=${encodeURIComponent(parsed.data.email)}&type=${type}`), 500);
+    try {
+      // The API sends the verification email (Brevo). In development without email it returns the link.
+      const res = await api<{ email: string; devVerifyUrl?: string }>("/auth/register", { method: "POST", json: parsed.data });
+      const q = new URLSearchParams({ email: res.email, type });
+      if (res.devVerifyUrl) q.set("dev", res.devVerifyUrl);
+      router.push(`/verify-email?${q}`);
+    } catch (err) {
+      setLoading(false);
+      setToken("");
+      setWidget((w) => w + 1);
+      setErrors(fieldErrorsFrom(err));
+    }
   }
 
   return (
@@ -69,8 +81,9 @@ export function RegisterForm() {
         </AnimatePresence>
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
         <Field label="Password" name="password" type="password" autoComplete="new-password" placeholder="At least 8 characters, with a number" error={errors.password} />
-        <HumanCheck onToken={setToken} />
+        <HumanCheck key={widget} onToken={setToken} />
         {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}
+        {errors.form && <p className="rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{errors.form}</p>}
         <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading ? "Creating account…" : "Create account"}
         </Button>

@@ -1,57 +1,65 @@
 # EventSphere
 
-Event booking platform: discover events, explore the venue in 360°, book and pay (test mode), and get help from an AI assistant. Each organizer has a private portal.
-
-> Status: **frontend done** (runs on demo data in the browser). The NestJS API, database and integrations come next.
+Event booking platform: discover events, explore the venue in 360°, book and pay (test mode), check guests in with QR codes, and get help from an assistant. Each organizer has a private portal; an admin approves organizers.
 
 ## Structure
 
 ```
-frontend/          Next.js 16 + TypeScript + Tailwind CSS 4
-backend/           NestJS API (next step)
-shared/           shared types and zod validation (used by web, later by api)
-docs/              diagrams
+frontend/   Next.js 16 + TypeScript + Tailwind CSS 4
+backend/    NestJS 12 API + Drizzle ORM + PostgreSQL
+shared/     types and zod schemas used by both
+docs/       diagrams
 ```
 
-## Run the frontend
+The browser only talks to the frontend. Next.js proxies `/api/*` to the API (`API_URL`), so the session cookie stays first-party.
+
+## Run it locally
+
+Requirements: Node.js 22+ and PostgreSQL 14+.
 
 ```bash
-npm install
-cp frontend/.env.example frontend/.env.local   # optional
-npm run dev:frontend                                 # http://localhost:3000
+npm install                                   # also builds shared/
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+
+npm run db:start        # optional: private PostgreSQL on port 5433 (or set DATABASE_URL to your own)
+npm run db:migrate      # create the tables
+npm run db:seed         # demo data (wipes the database)
+
+npm run dev:backend     # API on http://localhost:4000
+npm run dev:frontend    # app on http://localhost:3000
 ```
 
-Production build: `npm run build:frontend`. Lint: `npm run lint`.
+Production build: `npm run build`. Lint: `npm run lint`. API tests (needs the `eventsphere_test` database): `npm run test:backend`.
 
 ## Demo accounts
 
-On `/login`, use the **Customer**, **Organizer** or **Admin** buttons. All data is fake and stored in your browser's localStorage until the API exists.
+With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer** and **Admin** buttons. You can also sign in with `hanna@demo.eventsphere.dev`, `abel@demo.eventsphere.dev` or `admin@demo.eventsphere.dev` and the password `eventsphere-demo1`.
 
-## What's in the frontend
+## API
 
-| Page | What it does |
+| Area | Endpoints |
 | --- | --- |
-| `/` | Hero with live booking activity, search bar, animated "5,000+ events" wall, trending masonry feed |
-| `/events` | Search, filters (category, city, date, price, age), sort, grid or map view (Leaflet + OpenStreetMap) |
-| `/events/[id]` | Pinterest-style closeup with moving poster, details, seats left, reviews. Tap the organizer's round avatar to open their profile with past and upcoming events. 360° venue tour with hotspots (Photo Sphere Viewer) |
-| `/events/[id]/book` | Quantity, 10-minute seat hold with countdown, Stripe or Chapa (test) choice, free events skip payment |
-| `/tickets` | QR tickets, cancel with confirmation |
-| `/organizers`, `/organizers/[id]` | Organizer list and profile |
-| `/login`, `/register`, `/verify-email` | Forms with zod validation and the Cloudflare Turnstile widget |
-| `/dashboard` | Organizer portal: stats, sales chart, events, create event form, QR check-in (camera or manual) |
-| `/admin` | Approve, reject or suspend organizers |
-| Chat button | Assistant UI with a local mock of the planned tools (search, my bookings, cancel with confirmation, support request) |
+| Auth | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/demo-login`, `/auth/logout`, `GET /auth/me` |
+| Public | `GET /events`, `/events/:id`, `/events/:id/reviews`, `/organizers`, `/organizers/:id`, `GET /health` |
+| Customer | `GET/POST /bookings`, `GET /bookings/:id`, `POST /bookings/:id/checkout`, `POST /bookings/:id/cancel`, `POST /events/:id/reviews` |
+| Payments | `POST /payments/stripe/webhook`, `POST /payments/chapa/webhook`, `GET /payments/chapa/callback` |
+| Organizer | `GET /organizer/overview`, `POST /organizer/events` (multipart), `POST /organizer/events/:id/publish`, `POST /organizer/check-in`, `GET /organizer/tickets/recent` |
+| Admin | `GET /admin/overview`, `PATCH /admin/organizers/:id` |
+| Assistant | `POST /assistant` |
 
-Light and dark mode follow the system setting and can be toggled in the navbar.
+## How the important parts work
 
-## Where the backend plugs in
-
-Every place that will call the API is marked with `TODO(phase N API)` or lives in `frontend/src/lib/store.ts` (`actions.*`). Security rules that must be enforced on the server, not in the browser:
-
-- Turnstile tokens are verified with Cloudflare siteverify
-- Bookings are confirmed by the Stripe/Chapa webhook, never by the redirect page
-- Organizer data is filtered by `organizer_id` and row-level security
-- The AI agent gets the user id from the session
+- **Sessions**: a random token in an `httpOnly`, `SameSite=Lax` cookie. Only its SHA-256 is stored. Passwords use scrypt.
+- **Email verification**: required before login. Emails go through Brevo; without `BREVO_API_KEY` they are printed to the API log, and in development the verify link is shown on the page.
+- **Turnstile**: every login and registration token is verified with Cloudflare siteverify. Without a secret, development uses Cloudflare's test secret; production refuses to start without a real one.
+- **Seat holds**: `POST /bookings` locks the event row (`SELECT … FOR UPDATE`) and holds seats for 10 minutes, so two buyers can never take the last seat. A job releases expired holds every 30 seconds.
+- **Payments**: bookings are confirmed only by the Stripe webhook (signature checked) or by Chapa's verify API, never by the redirect page. The amount must match the booking, webhook events are processed once, and a payment that arrives after the hold expired is refunded when the seats are gone. Without provider keys, development uses a built-in test checkout that goes through the same confirmation code.
+- **Organizer isolation**: every organizer query is filtered by the organizer the signed-in user owns. Check-in can't find another organizer's tickets. Pending organizers can save drafts but not publish.
+- **CSRF**: `SameSite=Lax` cookies plus an `Origin` check on every state-changing request (webhooks excepted).
+- **Uploads**: images up to 8 MB; the type is checked from the file bytes, not the browser's MIME type. Stored in `backend/uploads/` (swap for S3/R2 in production).
+- **Assistant**: tools run on the server as the signed-in user. With `GEMINI_API_KEY` Gemini picks the tool; otherwise keyword rules do. Cancelling always needs the user's confirmation in the chat.
+- **Rate limits**: 300 requests a minute per IP, tighter on auth, bookings and the assistant.
 
 ## Credits
 

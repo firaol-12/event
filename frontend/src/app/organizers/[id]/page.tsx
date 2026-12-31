@@ -1,26 +1,33 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { OrganizerEvents } from "@/components/organizers/organizer-events";
-import { eventsByOrganizer, getOrganizer, organizers } from "@/lib/data";
+import { PageSkeleton } from "@/components/ui/skeletons";
+import { getOrganizer, getOrganizerEvents } from "@/lib/server-data";
 import { compactNumber } from "@/lib/format";
 
-export function generateStaticParams() {
-  return organizers.map((o) => ({ id: o.id }));
-}
 
 export async function generateMetadata({ params }: PageProps<"/organizers/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: getOrganizer(id)?.name ?? "Organizer not found" };
+  return { title: (await getOrganizer(id))?.name ?? "Organizer not found" };
 }
 
-export default async function OrganizerPage({ params }: PageProps<"/organizers/[id]">) {
+export default function OrganizerPage({ params }: PageProps<"/organizers/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OrganizerContent params={params} />
+    </Suspense>
+  );
+}
+
+async function OrganizerContent({ params }: Pick<PageProps<"/organizers/[id]">, "params">) {
   const { id } = await params;
-  const o = getOrganizer(id);
+  const o = await getOrganizer(id);
   if (!o || o.status !== "approved") notFound();
-  const evs = eventsByOrganizer(o.id);
+  const evs = await getOrganizerEvents(o.id);
 
   return (
     <div className="mx-auto max-w-6xl px-3 pt-24 sm:px-6">

@@ -1,7 +1,7 @@
 "use client";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useHydrated } from "@/lib/store";
+import { useHydrated } from "@/lib/session";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();

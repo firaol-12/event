@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bot, LifeBuoy, MessageCircle, Send, X } from "lucide-react";
-import { getEvent } from "@/lib/data";
-import { actions, useDemoStore } from "@/lib/store";
+import type { AgentReply } from "@eventsphere/shared";
+import { api, ApiRequestError } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/format";
-import { respond, type AgentReply } from "./mock-agent";
 
 type Msg = { id: number; role: "user" | "assistant"; reply?: AgentReply; text?: string; resolved?: boolean };
 
@@ -20,8 +19,6 @@ export function ChatWidget() {
   const [msgs, setMsgs] = useState<Msg[]>([
     { id: 0, role: "assistant", reply: { kind: "text", text: "Hi, I'm Sphere, your event assistant. Ask me to find events, check your bookings or cancel one." } },
   ]);
-  const user = useDemoStore((s) => s.user);
-  const bookings = useDemoStore((s) => s.bookings).filter((b) => b.userId === user?.id);
   const listRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
 
@@ -36,20 +33,31 @@ export function ChatWidget() {
     setMsgs((m) => [...m, { id: nextId.current++, role: "user", text: t }]);
     setInput("");
     setTyping(true);
-    // The user id comes from the session on the server, never from the model
-    const reply = respond(t, { signedIn: !!user, bookings });
-    setTimeout(() => {
-      setMsgs((m) => [...m, { id: nextId.current++, role: "assistant", reply }]);
-      setTyping(false);
-    }, 700);
+    // The API knows who is asking from the session cookie; the message carries no user id
+    api<AgentReply>("/assistant", { method: "POST", json: { message: t } })
+      .catch((err): AgentReply => ({
+        kind: "text",
+        text: err instanceof ApiRequestError && err.status === 429 ? "You're sending messages quickly. Try again in a minute." : "I can't reach the server right now. Try again in a moment.",
+      }))
+      .then((reply) => {
+        setMsgs((m) => [...m, { id: nextId.current++, role: "assistant", reply }]);
+        setTyping(false);
+      });
   }
 
-  function resolve(id: number, confirmed: boolean, bookingId: string) {
-    if (confirmed) actions.cancelBooking(bookingId);
-    setMsgs((m) => [
-      ...m.map((x) => (x.id === id ? { ...x, resolved: true } : x)),
-      { id: nextId.current++, role: "assistant", reply: { kind: "text", text: confirmed ? "Done. Your booking is cancelled and the seats were released." : "Okay, I left your booking as it is." } },
-    ]);
+  // Cancelling only happens here, after the user taps "Yes", never from the assistant itself
+  async function resolve(id: number, confirmed: boolean, bookingId: string) {
+    setMsgs((m) => m.map((x) => (x.id === id ? { ...x, resolved: true } : x)));
+    let text = "Okay, I left your booking as it is.";
+    if (confirmed) {
+      try {
+        await api(`/bookings/${bookingId}/cancel`, { method: "POST" });
+        text = "Done. Your booking is cancelled and the seats were released.";
+      } catch (err) {
+        text = err instanceof ApiRequestError ? `I couldn't cancel it: ${err.message}` : "I couldn't reach the server. Try again.";
+      }
+    }
+    setMsgs((m) => [...m, { id: nextId.current++, role: "assistant", reply: { kind: "text", text } }]);
   }
 
   return (
@@ -83,7 +91,7 @@ export function ChatWidget() {
               <span className="grid size-10 place-items-center rounded-full bg-white/20"><Bot className="size-5" /></span>
               <div className="flex-1">
                 <p className="font-semibold">Sphere assistant</p>
-                <p className="text-xs text-white/80">Demo mode · Gemini coming in phase 5</p>
+                <p className="text-xs text-white/80">Finds events and manages your bookings</p>
               </div>
             </header>
 
@@ -147,13 +155,13 @@ function AssistantBubble({ msg, onResolve }: { msg: Msg; onResolve: (id: number,
       ))}
       {r.kind === "bookings" && r.bookings.map((b) => (
         <div key={b.id} className="rounded-2xl border border-line p-3 text-sm">
-          <p className="font-semibold">{getEvent(b.eventId)?.title}</p>
+          <p className="font-semibold">{b.event.title}</p>
           <p className="text-xs text-muted">{b.quantity} ticket(s) · {b.status}</p>
         </div>
       ))}
       {r.kind === "confirm-cancel" && (
         <div className="rounded-2xl border border-line p-3 text-sm">
-          <p className="font-semibold">{getEvent(r.booking.eventId)?.title}</p>
+          <p className="font-semibold">{r.booking.event.title}</p>
           <p className="text-xs text-muted">{r.booking.quantity} ticket(s)</p>
           {!msg.resolved && (
             <div className="mt-3 flex gap-2">

@@ -1,12 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, CameraOff, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getEvent } from "@/lib/data";
-import { actions, useDemoStore } from "@/lib/store";
+import type { CheckInResult, RecentTicket } from "@eventsphere/shared";
+import { api, ApiRequestError } from "@/lib/api";
 
-type Result = ReturnType<typeof actions.checkIn>;
 
 // BarcodeDetector is available in Chromium-based browsers; others fall back to manual entry.
 interface Detector { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> }
@@ -15,20 +14,36 @@ declare global {
 }
 
 export function CheckIn() {
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<CheckInResult | null>(null);
+  const [recent, setRecent] = useState<RecentTicket[]>([]);
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const tickets = useDemoStore((s) => s.bookings).filter((b) => b.status === "confirmed" && b.ticket);
   const supported = typeof window !== "undefined" && !!window.BarcodeDetector;
 
-  function submit(token: string) {
-    if (!token.trim()) return;
-    // TODO(phase 3 API): POST /tickets/check-in (organizer can only check in own events)
-    setResult(actions.checkIn(token));
-    setCode("");
-  }
+  const loadRecent = useCallback(
+    () => api<RecentTicket[]>("/organizer/tickets/recent", { cache: "no-store" }).then(setRecent).catch(() => undefined),
+    [],
+  );
+  useEffect(() => {
+    void loadRecent();
+  }, [loadRecent]);
+
+  // The API only finds tickets for this organizer's own events
+  const submit = useCallback(
+    async (token: string) => {
+      if (!token.trim()) return;
+      setCode("");
+      try {
+        setResult(await api<CheckInResult>("/organizer/check-in", { method: "POST", json: { qrToken: token.trim() } }));
+        void loadRecent();
+      } catch (err) {
+        setResult({ ok: false, message: err instanceof ApiRequestError ? err.message : "Could not reach the server" });
+      }
+    },
+    [loadRecent],
+  );
 
   useEffect(() => {
     if (!scanning) return;
@@ -49,7 +64,7 @@ export function CheckIn() {
           const v = codes[0]?.rawValue;
           if (v && v !== last) {
             last = v;
-            setResult(actions.checkIn(v));
+            void submit(v);
           }
           raf = requestAnimationFrame(tick);
         };
@@ -64,7 +79,7 @@ export function CheckIn() {
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [scanning]);
+  }, [scanning, submit]);
 
   return (
     <div className="space-y-6">
@@ -110,24 +125,24 @@ export function CheckIn() {
                 {result.ok ? <CheckCircle2 className="size-10" /> : <XCircle className="size-10" />}
                 <div>
                   <p className="text-lg font-bold">{result.message}</p>
-                  {result.booking && <p className="text-sm text-white/85">{getEvent(result.booking.eventId)?.title} · {result.booking.quantity} guest(s)</p>}
+                  {result.booking && <p className="text-sm text-white/85">{result.booking.eventTitle} · {result.booking.quantity} guest(s)</p>}
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
           <div className="rounded-3xl bg-surface p-6 shadow-sm">
-            <h2 className="font-bold">Tickets in this demo</h2>
-            <p className="text-xs text-muted">Click one to simulate a scan.</p>
+            <h2 className="font-bold">Recent tickets for your events</h2>
+            <p className="text-xs text-muted">Click one to check it in without the camera.</p>
             <ul className="mt-3 space-y-2">
-              {tickets.map((b) => (
-                <li key={b.id}>
-                  <button onClick={() => submit(b.ticket!.qrToken)} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-left text-sm hover:bg-line">
-                    <span className="truncate">{getEvent(b.eventId)?.title}</span>
-                    <span className="shrink-0 text-xs text-muted">{b.ticket!.checkedInAt ? "✓ in" : "not scanned"}</span>
+              {recent.map((t) => (
+                <li key={t.bookingId}>
+                  <button onClick={() => submit(t.qrToken)} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-left text-sm hover:bg-line">
+                    <span className="truncate">{t.eventTitle} · {t.quantity} guest(s)</span>
+                    <span className="shrink-0 text-xs text-muted">{t.checkedInAt ? "✓ in" : "not scanned"}</span>
                   </button>
                 </li>
               ))}
-              {tickets.length === 0 && <li className="text-sm text-muted">Book something as the demo customer first.</li>}
+              {recent.length === 0 && <li className="text-sm text-muted">No tickets sold for your upcoming events yet.</li>}
             </ul>
           </div>
         </section>

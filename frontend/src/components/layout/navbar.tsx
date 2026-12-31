@@ -8,7 +8,7 @@ import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { LinkButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
-import { actions, useDemoStore, useHydrated } from "@/lib/store";
+import { session, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
 
 const links = [
@@ -17,6 +17,15 @@ const links = [
   { href: "/organizers", label: "Organizers" },
   { href: "/about", label: "About" },
 ];
+
+/** Same footprint as the navbar, shown for the moment before it renders. */
+export function NavbarFallback() {
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4" aria-hidden>
+      <div className="mx-auto h-16 max-w-6xl rounded-full bg-surface/80 shadow-sm backdrop-blur-xl" />
+    </div>
+  );
+}
 
 export function Navbar() {
   const pathname = usePathname();
@@ -113,8 +122,7 @@ export function Navbar() {
 }
 
 function UserArea() {
-  const user = useDemoStore((s) => s.user);
-  const hydrated = useHydrated();
+  const { user, status } = useSession();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -134,7 +142,7 @@ function UserArea() {
     };
   }, [open]);
 
-  if (!hydrated) return <span className="ml-1 h-9 w-24 animate-pulse rounded-full bg-surface-2" />;
+  if (status === "loading") return <span className="ml-1 h-9 w-24 animate-pulse rounded-full bg-surface-2" />;
 
   if (!user)
     return (
@@ -194,9 +202,8 @@ function UserArea() {
             <button
               role="menuitem"
               onClick={() => {
-                actions.signOut();
                 setOpen(false);
-                router.push("/");
+                void session.signOut().then(() => router.push("/"));
               }}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-accent hover:bg-surface-2"
             >

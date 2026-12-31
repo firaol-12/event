@@ -20,7 +20,7 @@ function sniff(buf: Buffer): 'jpg' | 'png' | 'webp' | undefined {
 export class UploadsService {
   private readonly dir: string;
 
-  constructor(@InjectEnv() private readonly env: Env) {
+  constructor(@InjectEnv() env: Env) {
     this.dir = resolve(env.UPLOAD_DIR);
   }
 
@@ -31,6 +31,7 @@ export class UploadsService {
     const name = `${randomToken(16)}.${ext}`;
     await mkdir(this.dir, { recursive: true });
     await writeFile(join(this.dir, name), file.buffer, { flag: 'wx' });
-    return `${this.env.API_PUBLIC_URL}/uploads/${name}`;
+    // Relative on purpose: the frontend serves it same-origin through its /api proxy
+    return `/uploads/${name}`;
   }
 }

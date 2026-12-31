@@ -86,6 +86,8 @@ export interface EventItem {
   aspect: number;
   media: EventMedia[];
   tags: string[];
+  /** Included by list and detail endpoints */
+  organizer?: Pick<Organizer, "id" | "name" | "avatarUrl" | "verified">;
 }
 
 export type BookingStatus = "held" | "confirmed" | "cancelled" | "expired";

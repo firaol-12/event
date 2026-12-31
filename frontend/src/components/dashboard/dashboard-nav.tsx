@@ -4,8 +4,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { LayoutDashboard, PlusCircle, ScanLine } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { getOrganizer } from "@/lib/data";
-import { useDemoStore } from "@/lib/store";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
 
 const items = [
@@ -16,17 +15,19 @@ const items = [
 
 export function DashboardNav() {
   const pathname = usePathname();
-  const user = useDemoStore((s) => s.user);
-  const org = user?.organizerId ? getOrganizer(user.organizerId) : undefined;
+  const { user } = useSession();
 
   return (
     <aside className="h-fit rounded-[2rem] bg-surface p-3 shadow-sm lg:sticky lg:top-28">
-      {org && (
-        <Link href={`/organizers/${org.id}`} className="mb-2 flex items-center gap-3 rounded-2xl p-3 hover:bg-surface-2">
-          <Avatar src={org.avatarUrl} alt="" size={40} ring />
+      {user?.organizerId && (
+        <Link
+          href={user.organizerStatus === "approved" ? `/organizers/${user.organizerId}` : "/dashboard"}
+          className="mb-2 flex items-center gap-3 rounded-2xl p-3 hover:bg-surface-2"
+        >
+          <Avatar src={user.avatarUrl} alt="" size={40} ring />
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{org.name}</p>
-            <p className="text-xs text-muted">Organizer portal</p>
+            <p className="truncate text-sm font-bold">{user.name}</p>
+            <p className="text-xs text-muted">Organizer portal{user.organizerStatus === "pending" ? " · pending approval" : ""}</p>
           </div>
         </Link>
       )}

@@ -14,7 +14,8 @@ import { VenueTour } from "@/components/venue/venue-tour";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { compactNumber, formatLongDate, formatPrice, formatTime, seatsLabel } from "@/lib/format";
-import { useDemoStore } from "@/lib/store";
+import { api, ApiRequestError } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
 
 interface Props {
@@ -207,7 +208,7 @@ export function EventCloseup({ event, organizer, organizerEvents, reviews, relat
         </div>
       </motion.article>
 
-      <Reviews reviews={reviews} />
+      <Reviews eventId={event.id} reviews={reviews} />
 
       {related.length > 0 && (
         <section className="mt-16">
@@ -238,8 +239,10 @@ function Detail({ icon: Icon, label, value, wide }: { icon: React.ElementType; l
   );
 }
 
-function Reviews({ reviews }: { reviews: Review[] }) {
-  const user = useDemoStore((s) => s.user);
+function Reviews({ eventId, reviews }: { eventId: string; reviews: Review[] }) {
+  const { user } = useSession();
+  const [error, setError] = useState<string | null>(null);
+  const [posting, setPosting] = useState(false);
   const [list, setList] = useState(reviews);
   const [text, setText] = useState("");
   const [rating, setRating] = useState(5);
@@ -277,12 +280,21 @@ function Reviews({ reviews }: { reviews: Review[] }) {
       {user ? (
         <form
           className="mt-6 flex items-center gap-2 rounded-full bg-surface-2 p-1.5 pl-4"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            const comment = text.trim();
+            const comment = text.trim().slice(0, 500);
             if (!comment) return;
-            setList((l) => [...l, { id: crypto.randomUUID(), eventId: "", userName: user.name, avatarUrl: user.avatarUrl, rating, comment: comment.slice(0, 500) }]);
-            setText("");
+            setError(null);
+            setPosting(true);
+            try {
+              const review = await api<Review>(`/events/${encodeURIComponent(eventId)}/reviews`, { method: "POST", json: { rating, comment } });
+              setList((l) => [review, ...l]);
+              setText("");
+            } catch (err) {
+              setError(err instanceof ApiRequestError ? err.message : "Could not post your review");
+            } finally {
+              setPosting(false);
+            }
           }}
         >
           <select value={rating} onChange={(e) => setRating(Number(e.target.value))} className="bg-transparent text-sm outline-none" aria-label="Rating">
@@ -297,13 +309,14 @@ function Reviews({ reviews }: { reviews: Review[] }) {
             maxLength={500}
             className="flex-1 bg-transparent text-sm outline-none"
           />
-          <button className={buttonClass("primary", "sm")} disabled={!text.trim()}>Post</button>
+          <button className={buttonClass("primary", "sm")} disabled={!text.trim() || posting}>Post</button>
         </form>
       ) : (
         <p className="mt-6 text-sm text-muted">
-          <Link href="/login" className="font-semibold text-primary">Sign in</Link> to leave a review.
+          <Link href="/login" className="font-semibold text-primary">Sign in</Link> to leave a review. Only guests who booked can post one.
         </p>
       )}
+      {error && <p className="mt-2 text-xs text-accent" role="alert">{error}</p>}
     </section>
   );
 }

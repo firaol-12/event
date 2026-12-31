@@ -1,23 +1,34 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { eventsByOrganizer, organizers } from "@/lib/data";
+import { SectionSkeleton } from "@/components/ui/skeletons";
+import { getEvents, getOrganizers } from "@/lib/server-data";
 import { compactNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Organizers" };
 
 export default function OrganizersPage() {
-  const list = organizers.filter((o) => o.status === "approved");
   return (
     <div className="mx-auto max-w-6xl px-6 pt-28">
       <span className="text-sm font-semibold text-primary">Organizers</span>
       <h1 className="mt-1 text-4xl font-extrabold tracking-tight">The people behind the events</h1>
       <p className="mt-2 text-muted">Every organizer is reviewed by our team before they can sell tickets.</p>
+      <Suspense fallback={<SectionSkeleton className="mt-10 h-96" />}>
+        <OrganizerGrid />
+      </Suspense>
+    </div>
+  );
+}
+
+async function OrganizerGrid() {
+  const [list, events] = await Promise.all([getOrganizers(), getEvents()]);
+  return (
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((o) => {
-          const evs = eventsByOrganizer(o.id);
+          const evs = events.filter((e) => e.organizerId === o.id);
           return (
             <Link key={o.id} href={`/organizers/${o.id}`} className="group overflow-hidden rounded-[2rem] bg-surface shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
               <div className="relative h-32">
@@ -46,6 +57,5 @@ export default function OrganizersPage() {
           );
         })}
       </div>
-    </div>
   );
 }
