@@ -20,11 +20,6 @@ import { UploadsService } from './uploads.service.js';
 
 type UploadedImage = { buffer: Buffer; size: number };
 
-const DEFAULT_HOTSPOTS = [
-  { id: 'stage', yaw: 0, pitch: 0, label: 'Stage', description: 'Where the main program happens.' },
-  { id: 'entrance', yaw: 180, pitch: -4, label: 'Entrance & check-in', description: 'Show your QR ticket at the door.' },
-];
-
 /**
  * The organizer portal. Every query is scoped to the organizer owned by the signed-in user,
  * so one organizer can never read or change another's events or tickets.
@@ -126,7 +121,7 @@ export class OrganizerService {
   async createEvent(
     user: AuthUser,
     body: Record<string, unknown>,
-    files: { poster?: UploadedImage[]; panorama?: UploadedImage[] },
+    files: { poster?: UploadedImage[] },
   ) {
     const org = await this.mine(user);
     const publish = body.intent === 'publish';
@@ -155,7 +150,6 @@ export class OrganizerService {
 
     // Validate and store files before touching the database
     const coverUrl = files.poster?.[0] ? await this.uploads.saveImage(files.poster[0], 'poster') : DEFAULT_COVER;
-    const panoramaUrl = files.panorama?.[0] ? await this.uploads.saveImage(files.panorama[0], 'panorama') : undefined;
 
     const slug = f.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'event';
     const id = `${slug}-${shortId(5)}`;
@@ -186,10 +180,7 @@ export class OrganizerService {
         aspect: 1.3,
         tags: [f.category],
       });
-      await tx.insert(eventMedia).values([
-        { id: `${id}-cover`, eventId: id, type: 'image', url: coverUrl, position: 0 },
-        ...(panoramaUrl ? [{ id: `${id}-360`, eventId: id, type: 'panorama' as const, url: panoramaUrl, hotspots: DEFAULT_HOTSPOTS, position: 1 }] : []),
-      ]);
+      await tx.insert(eventMedia).values({ id: `${id}-cover`, eventId: id, type: 'image', url: coverUrl, position: 0 });
     });
     return { id, status: publish ? 'published' : 'draft' };
   }

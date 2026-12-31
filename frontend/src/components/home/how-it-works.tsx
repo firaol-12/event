@@ -1,11 +1,11 @@
 "use client";
 import { motion } from "motion/react";
-import { QrCode, Rotate3d, Search, Timer } from "lucide-react";
+import { ClipboardCheck, QrCode, Search, Timer } from "lucide-react";
 import { TicketFrame } from "@/components/ui/ticket-frame";
 
 const steps = [
-  { icon: Search, title: "Discover", text: "Search by name, city, date, or just describe what you feel like doing.", tint: "bg-primary/10 text-primary" },
-  { icon: Rotate3d, title: "Look around in 360°", text: "Drag to look around the venue and tap hotspots to see the stage, entrance and seating.", tint: "bg-sky/10 text-sky" },
+  { icon: Search, title: "Discover", text: "Search by name, city, category or date.", tint: "bg-primary/10 text-primary" },
+  { icon: ClipboardCheck, title: "Check the details", text: "See the date, venue, age limit, requirements and how many seats are left before you book.", tint: "bg-sky/10 text-sky" },
   { icon: Timer, title: "Hold your seats", text: "Seats are held for 10 minutes while you pay with Stripe or Chapa. Free events skip payment.", tint: "bg-accent/10 text-accent" },
   { icon: QrCode, title: "Show your QR", text: "Your ticket arrives by email. The organizer scans it at the door.", tint: "bg-green-500/10 text-green-600 dark:text-green-400" },
 ];

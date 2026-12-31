@@ -39,21 +39,10 @@ export type EventCategory =
   | "culture"
   | "nightlife";
 
-export interface Hotspot {
-  id: string;
-  /** Longitude in degrees, -180..180 */
-  yaw: number;
-  /** Latitude in degrees, -90..90 */
-  pitch: number;
-  label: string;
-  description: string;
-}
-
 export interface EventMedia {
   id: string;
-  type: "image" | "panorama";
+  type: "image";
   url: string;
-  hotspots?: Hotspot[];
 }
 
 export interface EventLocation {

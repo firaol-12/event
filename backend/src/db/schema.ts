@@ -5,7 +5,6 @@ import {
   doublePrecision,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   real,
@@ -14,7 +13,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Hotspot } from '@eventsphere/shared';
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -26,7 +24,7 @@ export const currencyEnum = pgEnum('currency', ['ETB', 'USD']);
 export const bookingStatusEnum = pgEnum('booking_status', ['held', 'confirmed', 'cancelled', 'expired']);
 export const providerEnum = pgEnum('payment_provider', ['stripe', 'chapa', 'free']);
 export const refundStatusEnum = pgEnum('refund_status', ['none', 'pending', 'refunded', 'manual']);
-export const mediaTypeEnum = pgEnum('media_type', ['image', 'panorama']);
+export const mediaTypeEnum = pgEnum('media_type', ['image']);
 
 export const users = pgTable(
   'users',
@@ -138,7 +136,6 @@ export const eventMedia = pgTable(
       .references(() => events.id, { onDelete: 'cascade' }),
     type: mediaTypeEnum().notNull(),
     url: text().notNull(),
-    hotspots: jsonb().$type<Hotspot[]>(),
     position: integer().notNull().default(0),
   },
   (t) => [index('event_media_event_idx').on(t.eventId)],

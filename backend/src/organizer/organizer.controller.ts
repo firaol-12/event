@@ -7,7 +7,7 @@ import { CurrentUser, Roles, type AuthUser } from '../common/auth.decorators.js'
 import { OrganizerService } from './organizer.service.js';
 import { MAX_UPLOAD_BYTES } from './uploads.service.js';
 
-type Files = { poster?: Express.Multer.File[]; panorama?: Express.Multer.File[] };
+type Files = { poster?: Express.Multer.File[] };
 
 @Roles('organizer')
 @Controller('organizer')
@@ -19,15 +19,12 @@ export class OrganizerController {
     return this.organizer.overview(user);
   }
 
-  /** multipart/form-data: the event fields, `intent` (draft | publish), and optional `poster` and `panorama` images. */
+  /** multipart/form-data: the event fields, `intent` (draft | publish), and an optional `poster` image. */
   @Post('events')
   @UseInterceptors(
     FileFieldsInterceptor(
-      [
-        { name: 'poster', maxCount: 1 },
-        { name: 'panorama', maxCount: 1 },
-      ],
-      { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 2, fields: 30, fieldSize: 8 * 1024 } },
+      [{ name: 'poster', maxCount: 1 }],
+      { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 30, fieldSize: 8 * 1024 } },
     ),
   )
   create(@CurrentUser() user: AuthUser, @Body() body: Record<string, unknown>, @UploadedFiles() files: Files = {}) {

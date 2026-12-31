@@ -1,11 +1,8 @@
-// Seed data for development and the demo. Images are from Unsplash, panoramas from Poly Haven (CC0),
-// served by the frontend from /public/panoramas.
-import type { EventItem, Hotspot, Organizer, Review, Role } from '@eventsphere/shared';
+// Seed data for development and the demo. Images are from Unsplash.
+import type { EventItem, Organizer, Review, Role } from '@eventsphere/shared';
 import { CITY_COORDS, type City } from '@eventsphere/shared';
 
 export const img = (id: string, w = 800) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
-
-export const PANORAMAS = ['/panoramas/music_hall_01.jpg', '/panoramas/music_hall_02.jpg'];
 
 export const AVATARS = {
   a: img('1507003211169-0a1dd7228f2d', 200),
@@ -126,44 +123,12 @@ export const organizers: Organizer[] = [
   },
 ];
 
-const venueHotspots: Hotspot[] = [
-  {
-    id: 'stage',
-    yaw: 0,
-    pitch: 0,
-    label: 'Main stage',
-    description: 'Performances start here. Front rows fill first.',
-  },
-  {
-    id: 'seating',
-    yaw: -38,
-    pitch: -32,
-    label: 'Seating area',
-    description: 'Numbered seats. Accessible seating is on the aisle.',
-  },
-  {
-    id: 'balcony',
-    yaw: -150,
-    pitch: 22,
-    label: 'Balcony',
-    description: 'Standing room with a full view of the stage.',
-  },
-  {
-    id: 'entrance',
-    yaw: 180,
-    pitch: -4,
-    label: 'Entrance & check-in',
-    description: 'Show your QR ticket at the door.',
-  },
-];
-
 type Seed = Omit<EventItem, 'location' | 'media' | 'currency' | 'status'> & {
   venue: string;
   city: City;
   address: string;
   currency?: EventItem['currency'];
   status?: EventItem['status'];
-  panorama?: boolean;
 };
 
 const seeds: Seed[] = [
@@ -187,7 +152,6 @@ const seeds: Seed[] = [
     coverUrl: img('1514525253161-7a46d19cd819'),
     aspect: 1.35,
     tags: ['jazz', 'live band', 'night out'],
-    panorama: true,
   },
   {
     id: 'devfest-addis',
@@ -209,7 +173,6 @@ const seeds: Seed[] = [
     coverUrl: img('1540575467063-178a50c2df87'),
     aspect: 1.1,
     tags: ['conference', 'AI', 'web'],
-    panorama: true,
   },
   {
     id: 'coffee-ceremony-festival',
@@ -231,7 +194,6 @@ const seeds: Seed[] = [
     coverUrl: img('1555939594-58d7cb561ad1'),
     aspect: 1.5,
     tags: ['coffee', 'family', 'outdoor'],
-    panorama: true,
   },
   {
     id: 'irreecha-art-exhibition',
@@ -253,7 +215,6 @@ const seeds: Seed[] = [
     coverUrl: img('1460661419201-fd4cecdf8a8b'),
     aspect: 1.25,
     tags: ['exhibition', 'culture', 'poetry'],
-    panorama: true,
   },
   {
     id: 'hawassa-lake-run',
@@ -316,7 +277,6 @@ const seeds: Seed[] = [
     coverUrl: img('1506157786151-b8491531f063'),
     aspect: 1.3,
     tags: ['festival', 'outdoor'],
-    panorama: true,
   },
   {
     id: 'rooftop-dj-session',
@@ -417,7 +377,6 @@ const seeds: Seed[] = [
     coverUrl: img('1511578314322-379afb476865'),
     aspect: 1.3,
     tags: ['poetry', 'traditional music'],
-    panorama: true,
   },
   {
     id: 'neon-night-party',
@@ -595,7 +554,7 @@ function jitter(id: string) {
   return [(h % 40) / 1000 - 0.02, (Math.floor(h / 40) % 40) / 1000 - 0.02];
 }
 
-export const events: EventItem[] = seeds.map(({ venue, city, address, panorama, currency, status, ...rest }, i) => {
+export const events: EventItem[] = seeds.map(({ venue, city, address, currency, status, ...rest }) => {
   const [lat, lng] = CITY_COORDS[city];
   const [dLat, dLng] = jitter(rest.id);
   return {
@@ -603,19 +562,7 @@ export const events: EventItem[] = seeds.map(({ venue, city, address, panorama, 
     currency: currency ?? 'ETB',
     status: status ?? 'published',
     location: { venue, city, address, lat: lat + dLat, lng: lng + dLng },
-    media: [
-      { id: `${rest.id}-cover`, type: 'image', url: rest.coverUrl },
-      ...(panorama
-        ? [
-            {
-              id: `${rest.id}-360`,
-              type: 'panorama' as const,
-              url: PANORAMAS[i % PANORAMAS.length],
-              hotspots: venueHotspots,
-            },
-          ]
-        : []),
-    ],
+    media: [{ id: `${rest.id}-cover`, type: 'image', url: rest.coverUrl }],
   };
 });
 

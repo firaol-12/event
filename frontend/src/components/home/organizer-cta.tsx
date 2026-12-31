@@ -13,7 +13,7 @@ export function OrganizerCta() {
           <span className="text-sm font-semibold text-[#ff8a73]">For organizers</span>
           <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Your own private portal to run every event</h2>
           <ul className="mt-6 space-y-3 text-sm text-white/80">
-            <li className="flex gap-3"><LayoutDashboard className="size-5 text-[#9b82ff]" /> Create events, upload 360° photos and track sales live</li>
+            <li className="flex gap-3"><LayoutDashboard className="size-5 text-[#9b82ff]" /> Create events, upload posters and track sales live</li>
             <li className="flex gap-3"><ScanLine className="size-5 text-[#9b82ff]" /> Scan QR tickets at the door from your phone</li>
             <li className="flex gap-3"><BadgeCheck className="size-5 text-[#9b82ff]" /> Get verified after a quick review by our team</li>
           </ul>

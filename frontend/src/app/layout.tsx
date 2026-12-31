@@ -8,8 +8,8 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 const serif = DM_Serif_Display({ variable: "--font-serif", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
-  title: { default: "EventSphere: discover, explore in 360°, book", template: "%s · EventSphere" },
-  description: "Find events near you, explore the venue in 360° and book your seat in a minute.",
+  title: { default: "EventSphere: discover, book, show your QR", template: "%s · EventSphere" },
+  description: "Find events near you, check the details and book your seat in a minute.",
 };
 
 export const viewport: Viewport = {

@@ -28,7 +28,7 @@ export function toEventItem(e: EventRow, media: MediaRow[], org?: OrganizerRow):
     media: media
       .filter((m) => m.eventId === e.id)
       .sort((a, b) => a.position - b.position)
-      .map((m) => ({ id: m.id, type: m.type, url: m.url, ...(m.hotspots ? { hotspots: m.hotspots } : {}) })),
+      .map((m) => ({ id: m.id, type: m.type, url: m.url })),
     ...(org ? { organizer: { id: org.id, name: org.name, avatarUrl: org.avatarUrl, verified: org.verified } } : {}),
   };
 }

@@ -1,0 +1,67 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8304270c-5f31-4c9d-9e65-a9f7559e760c",
+  "prevIds": [
+    "caf2d1a8-3d20-4cf1-9e9f-fbbc6f913c1d"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_type"
+      ],
+      "writes": [
+        "s|enum|public.media_type",
+        "n|enum|public.media_type",
+        "e|enum|public.media_type",
+        "n|type|public.media_type",
+        "s|colprop|public.event_media.type.type",
+        "s|colprop|public.event_media.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.event_media",
+        "n|sch|public",
+        "n|col|public.event_media.type"
+      ],
+      "sqlHash": "d8ff971c979f4ea5"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event_media",
+        "hotspots"
+      ],
+      "writes": [
+        "s|col|public.event_media.hotspots",
+        "n|col|public.event_media.hotspots",
+        "e|col|public.event_media.hotspots"
+      ],
+      "reads": [
+        "n|tbl|public.event_media",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"event_media\",\"hotspots\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"media_type\"]",
+      "set": {
+        "values": [
+          "image"
+        ]
+      }
+    }
+  ]
+}

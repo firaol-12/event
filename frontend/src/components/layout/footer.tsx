@@ -14,7 +14,7 @@ export function Footer() {
         <div className="space-y-4">
           <Logo size={44} />
           <p className="max-w-xs text-sm text-muted">
-            Discover events, walk through the venue in 360° and book your seat in a minute.
+            Discover events across Ethiopia and book your seat in a minute.
           </p>
           <p className="text-xs text-muted">Payments run in test mode. All demo data is fake.</p>
         </div>

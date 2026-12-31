@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ImagePlus, Rotate3d, Sparkles } from "lucide-react";
+import { ImagePlus, Sparkles } from "lucide-react";
 import { eventFormSchema } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "@/components/auth/field";
@@ -15,14 +15,12 @@ export function EventForm() {
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [poster, setPoster] = useState<string | null>(null);
-  const [panoName, setPanoName] = useState<string | null>(null);
   const [posterFile, setPosterFile] = useState<File | null>(null);
-  const [panoFile, setPanoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => () => { if (poster) URL.revokeObjectURL(poster); }, [poster]);
 
-  function pickImage(e: React.ChangeEvent<HTMLInputElement>, kind: "poster" | "pano") {
+  function pickImage(e: React.ChangeEvent<HTMLInputElement>, kind: "poster") {
     const f = e.target.files?.[0];
     if (!f) return;
     if (!f.type.startsWith("image/") || f.size > MAX_IMAGE_MB * 1024 * 1024) {
@@ -34,13 +32,8 @@ export function EventForm() {
       delete next[kind];
       return next;
     });
-    if (kind === "poster") {
-      setPoster(URL.createObjectURL(f));
-      setPosterFile(f);
-    } else {
-      setPanoName(f.name);
-      setPanoFile(f);
-    }
+    setPoster(URL.createObjectURL(f));
+    setPosterFile(f);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>, publish: boolean) {
@@ -73,7 +66,6 @@ export function EventForm() {
     body.set("endsAt", new Date(parsed.data.endsAt).toISOString());
     body.set("intent", publish ? "publish" : "draft");
     if (posterFile) body.set("poster", posterFile);
-    if (panoFile) body.set("panorama", panoFile);
     setSaving(true);
     try {
       await api("/organizer/events", { method: "POST", body });
@@ -116,15 +108,6 @@ export function EventForm() {
             <p className="mt-1 text-xs text-muted">AI reads the date, venue and price from the poster image. Coming in phase 5 (Gemini).</p>
             <Button type="button" size="sm" variant="outline" className="mt-3" disabled>Read poster</Button>
           </div>
-          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line p-4 text-sm hover:border-primary">
-            <Rotate3d className="size-5 text-sky" />
-            <span className="flex-1">
-              <span className="block font-semibold">360° venue photo</span>
-              <span className="text-xs text-muted">{panoName ?? "Equirectangular image (2:1), up to 8 MB"}</span>
-            </span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => pickImage(e, "pano")} />
-          </label>
-          {errors.pano && <p className="text-xs text-accent">{errors.pano}</p>}
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 # EventSphere
 
-Event booking platform: discover events, explore the venue in 360°, book and pay (test mode), check guests in with QR codes, and get help from an assistant. Each organizer has a private portal; an admin approves organizers.
+Event booking platform: discover events, book and pay (test mode), check guests in with QR codes, and get help from an assistant. Each organizer has a private portal; an admin approves organizers.
 
 ## Structure
 
@@ -58,10 +58,10 @@ With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer**
 - **Payments**: bookings are confirmed only by the Stripe webhook (signature checked) or by Chapa's verify API, never by the redirect page. The amount must match the booking, webhook events are processed once, and a payment that arrives after the hold expired is refunded when the seats are gone. Without provider keys, development uses a built-in test checkout that goes through the same confirmation code.
 - **Organizer isolation**: every organizer query is filtered by the organizer the signed-in user owns. Check-in can't find another organizer's tickets. Pending organizers can save drafts but not publish.
 - **CSRF**: `SameSite=Lax` cookies plus an `Origin` check on every state-changing request (webhooks excepted).
-- **Uploads**: images up to 8 MB; the type is checked from the file bytes, not the browser's MIME type. Stored in `backend/uploads/` (swap for S3/R2 in production).
+- **Uploads**: images up to 8 MB; the type is checked from the file bytes, not the browser's MIME type. Posters are stored in `backend/uploads/` (swap for S3/R2 in production).
 - **Assistant**: tools run on the server as the signed-in user. With `GEMINI_API_KEY` Gemini picks the tool; otherwise keyword rules do. Cancelling always needs the user's confirmation in the chat.
 - **Rate limits**: 300 requests a minute per IP, tighter on auth, bookings and the assistant.
 
 ## Credits
 
-360° panoramas: Poly Haven (CC0), see `frontend/public/panoramas/CREDITS.md`. Photos: Unsplash.
+Photos: Unsplash.

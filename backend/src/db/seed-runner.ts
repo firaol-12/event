@@ -92,7 +92,7 @@ export async function seed(db: Database, log = console.log) {
   );
   await db.insert(eventMedia).values(
     data.events.flatMap((e) =>
-      e.media.map((m, position) => ({ id: m.id, eventId: e.id, type: m.type, url: m.url, hotspots: m.hotspots ?? null, position })),
+      e.media.map((m, position) => ({ id: m.id, eventId: e.id, type: m.type, url: m.url, position })),
     ),
   );
   await db.insert(reviews).values(data.reviews);

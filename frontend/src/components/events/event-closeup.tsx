@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowLeft, BadgeCheck, CalendarDays, Check, Clock, Heart, IdCard, MapPin, Pause, Play, Rotate3d, Share2, Star, Ticket, Users,
+  ArrowLeft, BadgeCheck, CalendarDays, Check, Clock, Heart, IdCard, MapPin, Pause, Play, Share2, Star, Ticket, Users,
 } from "lucide-react";
 import type { EventItem, Organizer, Review } from "@eventsphere/shared";
 import { TicketGrid } from "./ticket-card";
 import { OrganizerSheet } from "@/components/organizers/organizer-sheet";
-import { VenueTour } from "@/components/venue/venue-tour";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { compactNumber, formatLongDate, formatPrice, formatTime, seatsLabel } from "@/lib/format";
@@ -29,14 +28,11 @@ interface Props {
 export function EventCloseup({ event, organizer, organizerEvents, reviews, related }: Props) {
   const router = useRouter();
   const [orgOpen, setOrgOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [liked, setLiked] = useState(false);
   const [copied, setCopied] = useState(false);
   const closeOrg = useCallback(() => setOrgOpen(false), []);
-  const closeTour = useCallback(() => setTourOpen(false), []);
 
-  const panorama = event.media.find((m) => m.type === "panorama");
   const ended = event.status === "completed";
   const soldOut = event.seatsLeft === 0;
   const sold = event.capacity - event.seatsLeft;
@@ -82,18 +78,6 @@ export function EventCloseup({ event, organizer, organizerEvents, reviews, relat
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
 
-          {panorama && (
-            <button
-              onClick={() => setTourOpen(true)}
-              className="group absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 text-white"
-            >
-              <span className="relative grid size-20 place-items-center rounded-full bg-white/20 backdrop-blur-md transition group-hover:scale-110 group-hover:bg-white/30">
-                <span className="absolute inset-0 animate-ping rounded-full bg-white/20" />
-                <Rotate3d className="size-9" />
-              </span>
-              <span className="rounded-full bg-black/50 px-3 py-1 text-sm font-semibold backdrop-blur">Explore venue in 360°</span>
-            </button>
-          )}
 
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 p-4 text-white">
             <button
@@ -218,7 +202,6 @@ export function EventCloseup({ event, organizer, organizerEvents, reviews, relat
       )}
 
       <OrganizerSheet organizer={organizer} events={organizerEvents} open={orgOpen} onClose={closeOrg} layoutId={layoutId} />
-      {panorama && <VenueTour open={tourOpen} onClose={closeTour} media={panorama} venue={event.location.venue} />}
     </div>
   );
 }

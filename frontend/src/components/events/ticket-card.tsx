@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarDays, Clock, Rotate3d } from "lucide-react";
+import { CalendarDays, Clock } from "lucide-react";
 import type { EventItem } from "@eventsphere/shared";
 import { LinkButton } from "@/components/ui/button";
 import { categoryLabel } from "./event-row";
@@ -26,7 +26,6 @@ export function TicketCard({
   const wide = layout === "responsive";
   const soldOut = e.seatsLeft === 0;
   const ended = e.status !== "published";
-  const has360 = e.media.some((m) => m.type === "panorama");
   const tab = focusable ? undefined : -1;
 
   return (
@@ -49,11 +48,6 @@ export function TicketCard({
           />
           <div className="absolute left-3 top-3 flex gap-1.5 text-xs font-semibold">
             <span className="rounded-full bg-white/90 px-2.5 py-1 text-neutral-900 backdrop-blur">{formatPrice(e.price, e.currency)}</span>
-            {has360 && (
-              <span className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-white backdrop-blur">
-                <Rotate3d className="size-3.5" /> 360°
-              </span>
-            )}
           </div>
           {e.minAge > 0 && (
             <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2 py-1 text-xs font-semibold text-white backdrop-blur">{e.minAge}+</span>
