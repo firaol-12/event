@@ -138,7 +138,7 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
         ) : view === "map" ? (
           <EventMap events={results} />
         ) : view === "list" ? (
-          <div className="rounded-3xl bg-surface px-5 sm:px-8">
+          <div>
             {results.map((e) => <EventRow key={e.id} event={e} />)}
           </div>
         ) : (
