@@ -11,8 +11,10 @@ import { HumanCheck } from "./human-check";
 import { GoogleButton, OrDivider, googleError } from "./google-button";
 import { api, fieldErrorsFrom } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 export function RegisterForm() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const initialType = params.get("type") === "organizer" ? "organizer" : "customer";
@@ -56,8 +58,8 @@ export function RegisterForm() {
     <>
       <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1" role="radiogroup" aria-label="Account type">
         {([
-          ["customer", User, "I want to attend"],
-          ["organizer", Building2, "I organize events"],
+          ["customer", User, t("reg.attend")],
+          ["organizer", Building2, t("reg.organize")],
         ] as const).map(([id, Icon, label]) => (
           <button
             key={id}
@@ -77,26 +79,26 @@ export function RegisterForm() {
         <AnimatePresence initial={false}>
           {type === "organizer" && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <Field hideLabel label="Organization name" name="organizationName" placeholder="Organization name" error={errors.organizationName} value={orgName} onChange={(e) => setOrgName(e.target.value)} />
-              <p className="mt-1 px-1 text-[11px] text-muted">An admin approves new organizers before they can publish.</p>
+              <Field hideLabel label={t("reg.org")} name="organizationName" placeholder={t("reg.org")} error={errors.organizationName} value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+              <p className="mt-1 px-1 text-[11px] text-muted">{t("reg.orgNote")}</p>
             </motion.div>
           )}
         </AnimatePresence>
         <div className="grid grid-cols-2 gap-2.5">
-          <Field hideLabel label="Full name" name="name" autoComplete="name" placeholder="Full name" error={errors.name} />
-          <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
+          <Field hideLabel label={t("reg.name")} name="name" autoComplete="name" placeholder={t("reg.name")} error={errors.name} />
+          <Field hideLabel label={t("auth.email")} name="email" type="email" autoComplete="email" placeholder={t("auth.email")} error={errors.email} />
         </div>
-        <PasswordField hideLabel label="Password" name="password" autoComplete="new-password" placeholder="Password (8+ characters)" error={errors.password} />
+        <PasswordField hideLabel label={t("auth.password")} name="password" autoComplete="new-password" placeholder={t("reg.passwordHint")} error={errors.password} />
         <div>
           <HumanCheck key={widget} onToken={setToken} />
           {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}
         </div>
         {errors.form && <p className="rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">{errors.form}</p>}
         <Button type="submit" className="h-11 w-full rounded-xl" disabled={loading}>
-          {loading ? "Creating account…" : "Create account"}
+          {loading ? t("reg.submitting") : t("reg.submit")}
         </Button>
       </form>
-      <OrDivider label="Or sign up with" />
+      <OrDivider label={t("auth.orUp")} />
       <GoogleButton
         label="Google"
         query={{ type, org: type === "organizer" ? orgName.trim() : undefined }}
@@ -110,7 +112,7 @@ export function RegisterForm() {
         }}
       />
       <p className="mt-4 text-center text-sm text-muted">
-        Already have an account? <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">Sign in</Link>
+        {t("reg.have")} <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">{t("nav.signIn")}</Link>
       </p>
     </>
   );

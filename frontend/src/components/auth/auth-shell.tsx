@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { T } from "@/lib/i18n";
 
 /**
  * Compact two-panel layout for sign-in and registration, sized to fit one screen.
@@ -17,10 +19,10 @@ export function AuthShell({
   imageAlt,
   children,
 }: {
-  title: string;
-  subtitle: string;
+  title: React.ReactNode;
+  subtitle: React.ReactNode;
   panelTitle: React.ReactNode;
-  panelText: string;
+  panelText: React.ReactNode;
   image: string;
   imageAlt: string;
   children: React.ReactNode;
@@ -29,9 +31,12 @@ export function AuthShell({
     <div className="flex min-h-dvh flex-col px-3 py-3 sm:px-6 sm:py-5">
       <div className="mx-auto flex w-full max-w-[920px] items-center justify-between">
         <Link href="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-fg">
-          <ArrowLeft className="size-4" /> Back to home
+          <ArrowLeft className="size-4" /> <T k="auth.back" />
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className="flex flex-1 items-center justify-center py-3">

@@ -11,11 +11,13 @@ import { TicketFrame } from "@/components/ui/ticket-frame";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatLongDate, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 type Step = "quantity" | "pay" | "redirecting" | "expired";
 
 export function BookingFlow({ event }: { event: EventItem }) {
   const router = useRouter();
+  const t = useT();
   const [qty, setQty] = useState(1);
   const [step, setStep] = useState<Step>("quantity");
   const [booking, setBooking] = useState<BookingView | null>(null);
@@ -69,7 +71,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
   return (
     <div className="mx-auto max-w-5xl px-4 pt-28 sm:px-6">
       <Link href={`/events/${event.id}`} className="mb-6 inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
-        <ArrowLeft className="size-4" /> Back to event
+        <ArrowLeft className="size-4" /> {t("book.back")}
       </Link>
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <TicketFrame
@@ -81,10 +83,10 @@ export function BookingFlow({ event }: { event: EventItem }) {
           <AnimatePresence mode="wait">
             {step === "quantity" && (
               <motion.div key="q" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                <h1 className="mt-6 font-display text-3xl">How many tickets?</h1>
+                <h1 className="mt-6 font-display text-3xl">{t("book.howMany")}</h1>
                 <p className="mt-1 text-sm text-muted">
-                  {event.seatsLeft} seats left · up to {max} per booking
-                  {event.minAge > 0 && ` · every guest must be ${event.minAge}+`}
+                  {t("book.seatsLeft", { n: event.seatsLeft, max })}
+                  {event.minAge > 0 && t("book.age", { age: event.minAge })}
                 </p>
                 <div className="mt-6 flex items-center gap-5">
                   <button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className="grid size-12 place-items-center rounded-full border border-line hover:bg-surface-2 disabled:opacity-40" aria-label="Fewer tickets">
@@ -99,14 +101,14 @@ export function BookingFlow({ event }: { event: EventItem }) {
                 </div>
                 {event.requirements.length > 0 && (
                   <div className="mt-6 rounded-2xl bg-surface-2 p-4 text-sm">
-                    <p className="font-semibold">Before you go</p>
+                    <p className="font-semibold">{t("book.before")}</p>
                     <ul className="mt-1 list-inside list-disc text-muted">
                       {event.requirements.map((r) => <li key={r}>{r}</li>)}
                     </ul>
                   </div>
                 )}
                 <Button onClick={hold} size="lg" className="mt-8 w-full" disabled={max < 1 || busy}>
-                  <Timer className="size-4" /> Hold {qty} {qty === 1 ? "seat" : "seats"} for 10 minutes
+                  <Timer className="size-4" /> {qty === 1 ? t("book.holdOne") : t("book.holdMany", { n: qty })}
                 </Button>
               </motion.div>
             )}
@@ -116,23 +118,23 @@ export function BookingFlow({ event }: { event: EventItem }) {
                 <HoldTimer booking={booking} onExpire={() => setStep("expired")} />
                 {free ? (
                   <>
-                    <h1 className="mt-6 font-display text-3xl">Confirm your free spot</h1>
-                    <p className="mt-1 text-sm text-muted">This event is free, so there is nothing to pay.</p>
+                    <h1 className="mt-6 font-display text-3xl">{t("book.freeTitle")}</h1>
+                    <p className="mt-1 text-sm text-muted">{t("book.freeText")}</p>
                   </>
                 ) : (
                   <>
-                    <h1 className="mt-6 font-display text-3xl">Pay by card</h1>
-                    <p className="mt-1 text-sm text-muted">You will finish on Stripe&apos;s secure checkout page.</p>
+                    <h1 className="mt-6 font-display text-3xl">{t("book.payTitle")}</h1>
+                    <p className="mt-1 text-sm text-muted">{t("book.payText")}</p>
                     <div className="mt-5">
-                      <ProviderCard title="Stripe" text="Visa, Mastercard, American Express and other cards" color="bg-[#635bff]" />
+                      <ProviderCard title="Stripe" text={t("book.cards")} color="bg-[#635bff]" />
                     </div>
                   </>
                 )}
                 <Button onClick={pay} size="lg" variant="accent" className="mt-8 w-full" disabled={busy}>
-                  {free ? "Confirm booking" : <><CreditCard className="size-4" /> Pay {formatPrice(total, event.currency)} with Stripe</>}
+                  {free ? t("book.confirm") : <><CreditCard className="size-4" /> {t("book.pay", { amount: formatPrice(total, event.currency) })}</>}
                 </Button>
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
-                  <ShieldCheck className="size-3.5" /> Your booking is confirmed only after Stripe confirms the payment.
+                  <ShieldCheck className="size-3.5" /> {t("book.safe")}
                 </p>
               </motion.div>
             )}
@@ -140,17 +142,17 @@ export function BookingFlow({ event }: { event: EventItem }) {
             {step === "redirecting" && (
               <motion.div key="r" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid place-items-center py-20 text-center">
                 <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="mt-4 font-semibold">Redirecting to Stripe checkout…</p>
-                <p className="mt-1 text-sm text-muted">Waiting for payment confirmation</p>
+                <p className="mt-4 font-semibold">{t("book.redirect")}</p>
+                <p className="mt-1 text-sm text-muted">{t("book.waiting")}</p>
               </motion.div>
             )}
 
             {step === "expired" && (
               <motion.div key="e" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-14 text-center">
                 <Timer className="mx-auto size-10 text-accent" />
-                <h1 className="mt-4 text-xl font-bold">Your hold expired</h1>
-                <p className="mt-1 text-sm text-muted">The seats went back on sale. You can try again.</p>
-                <Button className="mt-6" onClick={() => { setBooking(null); setError(null); setStep("quantity"); }}>Start again</Button>
+                <h1 className="mt-4 text-xl font-bold">{t("book.expired")}</h1>
+                <p className="mt-1 text-sm text-muted">{t("book.expiredText")}</p>
+                <Button className="mt-6" onClick={() => { setBooking(null); setError(null); setStep("quantity"); }}>{t("book.again")}</Button>
               </motion.div>
             )}
           </AnimatePresence>
@@ -158,14 +160,14 @@ export function BookingFlow({ event }: { event: EventItem }) {
 
         <aside className="h-fit lg:sticky lg:top-28">
           <TicketFrame topHeight={160} top={<Image src={event.coverUrl} alt="" fill sizes="380px" className="object-cover" />} bodyClassName="p-6 pt-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Your order</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{t("book.order")}</p>
             <h2 className="mt-1 font-display text-2xl leading-tight">{event.title}</h2>
             <p className="mt-2 flex items-center gap-2 text-sm text-muted"><CalendarDays className="size-4" /> {formatLongDate(event.startsAt)}, {formatTime(event.startsAt)}</p>
             <p className="mt-1 flex items-center gap-2 text-sm text-muted"><MapPin className="size-4" /> {event.location.venue}</p>
             <div className="my-5 h-px bg-line" />
             <div className="flex justify-between text-sm"><span className="text-muted">{qty} × {formatPrice(event.price, event.currency)}</span><span>{formatPrice(total, event.currency)}</span></div>
-            <div className="mt-2 flex justify-between text-sm"><span className="text-muted">Service fee</span><span>0 {event.currency}</span></div>
-            <div className="mt-4 flex justify-between text-lg font-extrabold"><span>Total</span><span>{formatPrice(total, event.currency)}</span></div>
+            <div className="mt-2 flex justify-between text-sm"><span className="text-muted">{t("book.fee")}</span><span>0 {event.currency}</span></div>
+            <div className="mt-4 flex justify-between text-lg font-extrabold"><span>{t("book.total")}</span><span>{formatPrice(total, event.currency)}</span></div>
           </TicketFrame>
         </aside>
       </div>
@@ -174,7 +176,8 @@ export function BookingFlow({ event }: { event: EventItem }) {
 }
 
 function Stepper({ step, free }: { step: Step; free: boolean }) {
-  const steps = ["Tickets", free ? "Confirm" : "Payment", "Ticket"];
+  const t = useT();
+  const steps = [t("step.tickets"), free ? t("step.confirm") : t("step.payment"), t("step.ticket")];
   const idx = step === "quantity" ? 0 : step === "redirecting" ? 2 : 1;
   return (
     <ol className="flex items-center gap-2 text-xs font-semibold">
@@ -205,6 +208,7 @@ function ProviderCard({ title, text, color }: { title: string; text: string; col
   );
 }
 function HoldTimer({ booking, onExpire }: { booking: BookingView; onExpire: () => void }) {
+  const t = useT();
   const end = new Date(booking.holdExpiresAt).getTime();
   const [now, setNow] = useState(() => Date.now());
   const left = Math.max(0, end - now);
@@ -226,7 +230,7 @@ function HoldTimer({ booking, onExpire }: { booking: BookingView; onExpire: () =
     <div className={cn("mt-6 flex items-center gap-4 rounded-2xl p-4", urgent ? "bg-accent/10" : "bg-primary/10")} role="timer" aria-live="off">
       <Timer className={cn("size-6", urgent ? "text-accent" : "text-primary")} />
       <div className="flex-1">
-        <p className="text-sm font-semibold">Seats held for you</p>
+        <p className="text-sm font-semibold">{t("book.held")}</p>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fg/10">
           <div className={cn("h-full rounded-full transition-[width] duration-1000 ease-linear", urgent ? "bg-accent" : "bg-primary")} style={{ width: `${(left / total) * 100}%` }} />
         </div>

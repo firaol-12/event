@@ -3,9 +3,10 @@ import Link from "next/link";
 import { CalendarDays, Clock } from "lucide-react";
 import type { EventItem } from "@eventsphere/shared";
 import { LinkButton } from "@/components/ui/button";
-import { categoryLabel } from "./event-row";
+import { CategoryName } from "./event-row";
 import { formatDate, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { T } from "@/lib/i18n";
 
 /**
  * The ticket-shaped event card used everywhere events are shown as cards.
@@ -56,7 +57,7 @@ export function TicketCard({
         {/* Dashed tear line between the photo and the stub */}
         <div className={cn("mx-5 border-t-2 border-dashed border-line", wide && "md:mx-0 md:my-5 md:border-l-2 md:border-t-0")} aria-hidden />
         <div className={cn("flex flex-1 flex-col p-5 pt-4", wide && "md:justify-center md:p-7")}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{categoryLabel(e.category)}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted"><CategoryName id={e.category} /></p>
           <h3 className={cn("mt-1 line-clamp-2 font-display text-2xl leading-[1.1]", wide && "md:text-[28px]")}>
             <Link href={`/events/${e.id}`} tabIndex={tab} className="hover:text-primary">{e.title}</Link>
           </h3>
@@ -70,14 +71,14 @@ export function TicketCard({
           )}
           <div className={cn("mt-auto flex flex-col-reverse items-stretch gap-3 pt-4", wide && "md:mt-0 md:flex-row md:items-center md:gap-6 md:pt-5")}>
             {ended ? (
-              <span className="grid h-11 place-items-center rounded-md bg-surface-2 px-6 text-sm font-semibold text-muted">Ended</span>
+              <span className="grid h-11 place-items-center rounded-md bg-surface-2 px-6 text-sm font-semibold text-muted"><T k="card.ended" /></span>
             ) : soldOut ? (
-              <span className="grid h-11 place-items-center rounded-md bg-surface-2 px-6 text-sm font-semibold text-muted">Sold out</span>
+              <span className="grid h-11 place-items-center rounded-md bg-surface-2 px-6 text-sm font-semibold text-muted"><T k="card.soldOut" /></span>
             ) : (
-              <LinkButton href={`/events/${e.id}/book`} tabIndex={tab} className="rounded-md">Get Tickets</LinkButton>
+              <LinkButton href={`/events/${e.id}/book`} tabIndex={tab} className="rounded-md"><T k="card.getTickets" /></LinkButton>
             )}
             <Link href={`/events/${e.id}`} tabIndex={tab} className="text-center text-sm font-medium underline underline-offset-4 hover:text-primary">
-              View Details
+              <T k="card.details" />
             </Link>
           </div>
         </div>

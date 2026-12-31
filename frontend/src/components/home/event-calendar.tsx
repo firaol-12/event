@@ -6,12 +6,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { EventItem } from "@eventsphere/shared";
 import { dayKey, formatDate, formatMonthYear, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Month grid; days with events are marked, and picking one lists its events beside the grid. */
 export function EventCalendar({ events }: { events: EventItem[] }) {
+  const t = useT();
   const byDay = useMemo(() => {
     const m = new Map<string, EventItem[]>();
     for (const e of events) {
@@ -46,16 +48,16 @@ export function EventCalendar({ events }: { events: EventItem[] }) {
     <section className="mt-20 w-full bg-surface py-14 md:mt-24 md:py-20">
       <div className="mx-auto grid max-w-5xl gap-10 px-5 sm:px-8 lg:grid-cols-[1.15fr_1fr]">
         <div>
-          <h2 className="font-display text-4xl sm:text-5xl">Event Calendar</h2>
-          <p className="mt-3 max-w-md text-sm text-muted">See every event on one calendar. Pick a highlighted day to see what&apos;s on.</p>
+          <h2 className="font-display text-4xl sm:text-5xl">{t("calendar.title")}</h2>
+          <p className="mt-3 max-w-md text-sm text-muted">{t("calendar.text")}</p>
 
           <div className="mt-8 rounded-2xl border border-line p-4 sm:p-5">
             <div className="flex items-center justify-between">
-              <button onClick={() => move(-1)} className="grid size-9 place-items-center rounded-full hover:bg-surface-2" aria-label="Previous month">
+              <button onClick={() => move(-1)} className="grid size-9 place-items-center rounded-full hover:bg-surface-2" aria-label={t("calendar.prev")}>
                 <ChevronLeft className="size-4" />
               </button>
               <p className="font-display text-xl" aria-live="polite">{formatMonthYear(ym.y, ym.m)}</p>
-              <button onClick={() => move(1)} className="grid size-9 place-items-center rounded-full hover:bg-surface-2" aria-label="Next month">
+              <button onClick={() => move(1)} className="grid size-9 place-items-center rounded-full hover:bg-surface-2" aria-label={t("calendar.next")}>
                 <ChevronRight className="size-4" />
               </button>
             </div>
@@ -90,7 +92,7 @@ export function EventCalendar({ events }: { events: EventItem[] }) {
 
         <div className="lg:pt-24">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-            {list.length ? formatDate(list[0].startsAt) : "No events this day"}
+            {list.length ? formatDate(list[0].startsAt) : t("calendar.none")}
           </p>
           <ul className="mt-3 space-y-3">
             {list.map((e) => (

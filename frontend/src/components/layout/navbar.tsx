@@ -11,12 +11,15 @@ import { Avatar } from "@/components/ui/avatar";
 import { session, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
 import { NotificationBell } from "./notification-bell";
+import { LanguageSwitcher } from "./language-switcher";
+import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/events", label: "Events" },
-  { href: "/organizers", label: "Organizers" },
-  { href: "/about", label: "About" },
+const links: { href: string; label: MessageKey }[] = [
+  { href: "/", label: "nav.home" },
+  { href: "/events", label: "nav.events" },
+  { href: "/organizers", label: "nav.organizers" },
+  { href: "/about", label: "nav.about" },
 ];
 
 /** Same footprint as the navbar, shown for the moment before it renders. */
@@ -32,7 +35,7 @@ export function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-
+  const t = useT();
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
@@ -68,7 +71,7 @@ export function Navbar() {
                   isActive(l.href) ? "text-fg" : "text-muted hover:text-fg",
                 )}
               >
-                {l.label}
+                {t(l.label)}
                 {isActive(l.href) && (
                   <motion.span
                     layoutId="nav-dot"
@@ -81,9 +84,10 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-1">
-          <Link href="/events" className="hidden size-9 place-items-center rounded-full hover:bg-surface-2 sm:grid" aria-label="Search events">
+          <Link href="/events" className="hidden size-9 place-items-center rounded-full hover:bg-surface-2 sm:grid" aria-label={t("nav.search")}>
             <Search className="size-[18px]" />
           </Link>
+          <LanguageSwitcher />
           <ThemeToggle />
           <UserArea />
           <button
@@ -112,7 +116,7 @@ export function Navbar() {
                 onNavigate={() => setMobileOpen(false)}
                 className={cn("block rounded-2xl px-4 py-3 font-medium", isActive(l.href) ? "bg-surface-2" : "text-muted")}
               >
-                {l.label}
+                {t(l.label)}
               </Link>
             ))}
           </motion.div>
@@ -127,7 +131,7 @@ function UserArea() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
-
+  const t = useT();
   useLayoutEffect(() => () => setOpen(false), []);
   useEffect(() => {
     if (!open) return;
@@ -149,19 +153,19 @@ function UserArea() {
     return (
       <div className="ml-1 flex items-center gap-1">
         <Link href="/login" className="hidden rounded-full px-3 py-2 text-sm font-medium text-muted hover:text-fg sm:block">
-          Sign in
+          {t("nav.signIn")}
         </Link>
         <LinkButton href="/register" size="sm">
-          Sign up
+          {t("nav.signUp")}
         </LinkButton>
       </div>
     );
 
   const items = [
-    { href: "/tickets", label: "My tickets", icon: Ticket, show: true },
-    { href: "/dashboard", label: "Organizer portal", icon: LayoutDashboard, show: user.role === "organizer" },
-    { href: "/admin", label: "Admin", icon: ShieldCheck, show: user.role === "admin" },
-    { href: "/account", label: "Account settings", icon: Settings, show: true },
+    { href: "/tickets", label: t("menu.tickets"), icon: Ticket, show: true },
+    { href: "/dashboard", label: t("menu.portal"), icon: LayoutDashboard, show: user.role === "organizer" },
+    { href: "/admin", label: t("menu.admin"), icon: ShieldCheck, show: user.role === "admin" },
+    { href: "/account", label: t("menu.account"), icon: Settings, show: true },
   ];
 
   return (
@@ -206,7 +210,7 @@ function UserArea() {
               }}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-accent hover:bg-surface-2"
             >
-              <LogOut className="size-4" /> Sign out
+              <LogOut className="size-4" /> {t("menu.signOut")}
             </button>
           </motion.div>
         )}

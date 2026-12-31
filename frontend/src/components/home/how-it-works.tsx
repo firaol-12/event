@@ -2,20 +2,23 @@
 import { motion } from "motion/react";
 import { ClipboardCheck, QrCode, Search, Timer } from "lucide-react";
 import { TicketFrame } from "@/components/ui/ticket-frame";
+import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 
-const steps = [
-  { icon: Search, title: "Discover", text: "Search by name, city, category or date.", tint: "bg-primary/10 text-primary" },
-  { icon: ClipboardCheck, title: "Check the details", text: "See the date, venue, age limit, requirements and how many seats are left before you book.", tint: "bg-sky/10 text-sky" },
-  { icon: Timer, title: "Hold your seats", text: "Seats are held for 10 minutes while you pay by card with Stripe. Free events skip payment.", tint: "bg-accent/10 text-accent" },
-  { icon: QrCode, title: "Show your QR", text: "Your ticket arrives by email. The organizer scans it at the door.", tint: "bg-green-500/10 text-green-600 dark:text-green-400" },
+const steps: { icon: React.ElementType; title: MessageKey; text: MessageKey; tint: string }[] = [
+  { icon: Search, title: "how.s1t", text: "how.s1", tint: "bg-primary/10 text-primary" },
+  { icon: ClipboardCheck, title: "how.s2t", text: "how.s2", tint: "bg-sky/10 text-sky" },
+  { icon: Timer, title: "how.s3t", text: "how.s3", tint: "bg-accent/10 text-accent" },
+  { icon: QrCode, title: "how.s4t", text: "how.s4", tint: "bg-green-500/10 text-green-600 dark:text-green-400" },
 ];
 
 export function HowItWorks() {
+  const t = useT();
   return (
     <section className="mx-auto mt-24 max-w-6xl px-6" id="how">
       <div className="mx-auto max-w-xl text-center">
-        <span className="text-sm font-semibold text-accent">How it works</span>
-        <h2 className="mt-1 font-display text-4xl sm:text-5xl">From idea to the front row in four steps</h2>
+        <span className="text-sm font-semibold text-accent">{t("how.kicker")}</span>
+        <h2 className="mt-1 font-display text-4xl sm:text-5xl">{t("how.title")}</h2>
       </div>
       <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (
@@ -35,8 +38,8 @@ export function HowItWorks() {
                 </div>
               }
             >
-              <h3 className="font-display text-2xl leading-tight">{s.title}</h3>
-              <p className="mt-2 text-sm text-muted">{s.text}</p>
+              <h3 className="font-display text-2xl leading-tight">{t(s.title)}</h3>
+              <p className="mt-2 text-sm text-muted">{t(s.text)}</p>
             </TicketFrame>
           </motion.li>
         ))}

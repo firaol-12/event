@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { HERO_IMAGE } from "@/lib/data";
+import { T } from "@/lib/i18n";
 
 /**
  * Festival illustration behind a centred title and the ticket slider. The picture stops a
@@ -29,7 +30,9 @@ export function Hero({ children }: { children: React.ReactNode }) {
           <span className="text-[#ffd84d]">•</span> Elite Events <span className="text-[#ffd84d]">•</span>
         </p>
         <h1 className="mx-auto mt-3 max-w-3xl font-display text-[36px] leading-[1.05] sm:text-6xl lg:text-7xl">
-          Find your next <span className="text-[#ffd84d]">celebration</span>
+          <T k="hero.title1" />
+          <span className="text-[#ffd84d]"><T k="hero.title2" /></span>
+          <T k="hero.title3" />
         </h1>
       </div>
 

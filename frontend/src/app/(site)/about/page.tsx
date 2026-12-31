@@ -19,7 +19,7 @@ export default function AboutPage() {
       <h1 className="mt-1 font-display text-4xl sm:text-5xl">Events you can explore before you go</h1>
       <p className="mt-4 text-lg text-muted">
         Elite Events is a portfolio project: an event booking platform for Ethiopia with test-mode
-        card payments through Stripe, QR tickets and an AI assistant, with Amharic and Afaan Oromo planned.
+        card payments through Stripe, QR tickets and an AI assistant, in English, Amharic and Afaan Oromo.
       </p>
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
         {blocks.map((b) => (

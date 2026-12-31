@@ -11,13 +11,14 @@ import { GoogleButton, OrDivider, googleError } from "./google-button";
 import { api, ApiRequestError } from "@/lib/api";
 import { session, useSession } from "@/lib/session";
 import { safeNext } from "@/lib/safe-next";
+import { useT } from "@/lib/i18n";
 
 const homeFor: Record<Role, string> = { customer: "/tickets", organizer: "/dashboard", admin: "/admin" };
 
-const demos: { role: Role; icon: React.ElementType; label: string }[] = [
-  { role: "customer", icon: User, label: "Customer" },
-  { role: "organizer", icon: LayoutDashboard, label: "Organizer" },
-  { role: "admin", icon: ShieldCheck, label: "Admin" },
+const demos: { role: Role; icon: React.ElementType; label: "login.customer" | "login.organizer" | "login.admin" }[] = [
+  { role: "customer", icon: User, label: "login.customer" },
+  { role: "organizer", icon: LayoutDashboard, label: "login.organizer" },
+  { role: "admin", icon: ShieldCheck, label: "login.admin" },
 ];
 
 const message = (err: unknown) => (err instanceof ApiRequestError ? err.message : "Could not reach the server. Try again.");
@@ -28,6 +29,7 @@ export function LoginForm() {
   const next = params.get("next");
   const fromGoogle = googleError(params.get("error"));
   const { demoLogin } = useSession();
+  const t = useT();
   const [token, setToken] = useState("");
   // Turnstile tokens are single use, so the widget remounts after a failed attempt
   const [widget, setWidget] = useState(0);
@@ -74,10 +76,10 @@ export function LoginForm() {
     <>
       {fromGoogle && <p className="mb-4 rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">{fromGoogle}</p>}
       <form onSubmit={onSubmit} className="space-y-2.5" noValidate>
-        <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
-        <PasswordField hideLabel label="Password" name="password" autoComplete="current-password" placeholder="Password" error={errors.password} />
+        <Field hideLabel label={t("auth.email")} name="email" type="email" autoComplete="email" placeholder={t("auth.email")} error={errors.email} />
+        <PasswordField hideLabel label={t("auth.password")} name="password" autoComplete="current-password" placeholder={t("auth.password")} error={errors.password} />
         <div className="flex justify-end">
-          <Link href="/forgot-password" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">Forgot password?</Link>
+          <Link href="/forgot-password" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">{t("auth.forgot")}</Link>
         </div>
         <div>
           <HumanCheck key={widget} onToken={setToken} />
@@ -88,23 +90,23 @@ export function LoginForm() {
             {errors.form}{" "}
             {unverified && (
               <Link href={`/verify-email?email=${encodeURIComponent(unverified)}`} className="font-semibold underline">
-                Send the link again
+                {t("login.resend")}
               </Link>
             )}
           </p>
         )}
         <Button type="submit" className="h-11 w-full rounded-xl" disabled={loading}>
-          {loading ? "Signing in…" : "Sign in"}
+          {loading ? t("login.submitting") : t("login.submit")}
         </Button>
       </form>
-      <OrDivider label="Or sign in with" />
+      <OrDivider label={t("auth.orIn")} />
       <GoogleButton label="Google" query={{ next: next ?? undefined }} />
       <p className="mt-4 text-center text-sm text-muted">
-        Don&apos;t have an account? <Link href="/register" className="font-semibold text-primary underline-offset-4 hover:underline">Sign up</Link>
+        {t("login.noAccount")} <Link href="/register" className="font-semibold text-primary underline-offset-4 hover:underline">{t("nav.signUp")}</Link>
       </p>
       {demoLogin && (
         <div className="mt-4 rounded-2xl border border-dashed border-line p-2.5">
-          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Try a demo account</p>
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("login.demo")}</p>
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             {demos.map((d) => (
               <button
@@ -112,7 +114,7 @@ export function LoginForm() {
                 onClick={() => demo(d.role)}
                 className="flex items-center justify-center gap-1.5 rounded-lg bg-surface-2 px-2 py-2 text-xs font-semibold transition hover:bg-primary hover:text-primary-fg"
               >
-                <d.icon className="size-3.5" /> {d.label}
+                <d.icon className="size-3.5" /> {t(d.label)}
               </button>
             ))}
           </div>

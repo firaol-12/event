@@ -6,6 +6,7 @@ import { Bell, CalendarPlus, CheckCheck, Clock, Mail, ReceiptText, ShieldCheck, 
 import type { NotificationItem, NotificationKind, NotificationList } from "@eventsphere/shared";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 const POLL_MS = 45_000;
 const icons: Record<NotificationKind, React.ElementType> = {
   booking: Ticket,
@@ -27,6 +28,7 @@ export function NotificationBell() {
   const [data, setData] = useState<NotificationList | null>(null);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
   const load = useCallback(() => {
     api<NotificationList>("/notifications", { cache: "no-store" }).then(setData).catch(() => undefined);
   }, []);
@@ -70,7 +72,7 @@ export function NotificationBell() {
           if (!open) load();
         }}
         className="relative grid size-9 place-items-center rounded-full hover:bg-surface-2"
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-label={unread ? `${t("bell.title")} (${unread})` : t("bell.title")}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
@@ -85,7 +87,7 @@ export function NotificationBell() {
         {open && (
           <motion.div
             role="dialog"
-            aria-label="Notifications"
+            aria-label={t("bell.title")}
             initial={{ opacity: 0, y: 6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.96 }}
@@ -94,16 +96,16 @@ export function NotificationBell() {
             className="fixed inset-x-3 top-20 origin-top rounded-2xl border border-line bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80 sm:origin-top-right"
           >
             <div className="flex items-center justify-between px-4 pb-2 pt-3">
-              <p className="text-sm font-bold">Notifications</p>
+              <p className="text-sm font-bold">{t("bell.title")}</p>
               {unread > 0 && (
                 <button onClick={markAll} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-                  <CheckCheck className="size-3.5" /> Mark all read
+                  <CheckCheck className="size-3.5" /> {t("bell.markAll")}
                 </button>
               )}
             </div>
             <ul className="max-h-[min(420px,calc(100dvh-8rem))] overflow-y-auto p-1.5 pt-0">
               {!data && <li className="m-2 h-14 animate-pulse rounded-xl bg-surface-2" />}
-              {data?.items.length === 0 && <li className="px-3 py-8 text-center text-sm text-muted">You&apos;re all caught up.</li>}
+              {data?.items.length === 0 && <li className="px-3 py-8 text-center text-sm text-muted">{t("bell.empty")}</li>}
               {data?.items.map((n) => {
                 const Icon = icons[n.kind];
                 const inner = (

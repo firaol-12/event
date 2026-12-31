@@ -12,6 +12,7 @@ import { api, ApiRequestError } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { formatLongDate, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 const statusStyle: Record<BookingView["status"], string> = {
   confirmed: "bg-green-500/15 text-green-600 dark:text-green-400",
@@ -22,6 +23,7 @@ const statusStyle: Record<BookingView["status"], string> = {
 
 export function TicketList() {
   const { user } = useSession();
+  const t = useT();
   const params = useSearchParams();
   const newId = params.get("new");
   const sessionId = params.get("session_id");
@@ -81,19 +83,19 @@ export function TicketList() {
           <motion.div initial={{ opacity: 0, y: -10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="mb-8 flex items-center gap-4 rounded-[2rem] bg-gradient-to-r from-primary to-sky p-6 text-white shadow-xl shadow-primary/20">
             <PartyPopper className="size-10 shrink-0" />
             <div>
-              <p className="text-lg font-bold">You&apos;re going!</p>
-              <p className="text-sm text-white/85">Your ticket is below. A copy has been sent to {user?.email}.</p>
+              <p className="text-lg font-bold">{t("tickets.going")}</p>
+              <p className="text-sm text-white/85">{t("tickets.sent", { email: user?.email ?? "" })}</p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <h1 className="text-3xl font-extrabold tracking-tight">My tickets</h1>
-      <p className="mt-1 text-muted">Show the QR code at the entrance.</p>
+      <h1 className="text-3xl font-extrabold tracking-tight">{t("tickets.title")}</h1>
+      <p className="mt-1 text-muted">{t("tickets.text")}</p>
       {error && <p className="mt-6 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{error}</p>}
       {pending && (
         <p className="mt-6 flex items-center gap-2 rounded-2xl bg-primary/10 p-4 text-sm font-medium text-primary" role="status">
-          <Loader2 className="size-4 animate-spin" /> Waiting for Stripe to confirm your payment…
+          <Loader2 className="size-4 animate-spin" /> {t("tickets.waiting")}
         </p>
       )}
 
@@ -102,8 +104,8 @@ export function TicketList() {
       ) : bookings.length === 0 ? (
         <div className="mt-10 rounded-[2rem] bg-surface p-12 text-center">
           <TicketIcon className="mx-auto size-10 text-muted" />
-          <p className="mt-4 font-semibold">No tickets yet</p>
-          <LinkButton href="/events" className="mt-6">Find an event</LinkButton>
+          <p className="mt-4 font-semibold">{t("tickets.none")}</p>
+          <LinkButton href="/events" className="mt-6">{t("tickets.find")}</LinkButton>
         </div>
       ) : (
         <ul className="mt-8 space-y-5">
@@ -128,9 +130,9 @@ export function TicketList() {
                     <p className="flex items-center gap-1.5 text-xs text-muted"><MapPin className="size-3.5" /> {e.venue}</p>
                     <p className="mt-2 text-sm">{b.quantity} × ticket · <b>{formatPrice(b.amount, e.currency)}</b> <span className="text-xs uppercase text-muted">({b.provider})</span></p>
                     {b.status === "confirmed" && !b.ticket?.checkedInAt && (
-                      <button onClick={() => setConfirmCancel(b.id)} className="mt-3 text-xs font-semibold text-accent hover:underline">Cancel booking</button>
+                      <button onClick={() => setConfirmCancel(b.id)} className="mt-3 text-xs font-semibold text-accent hover:underline">{t("tickets.cancel")}</button>
                     )}
-                    {b.status === "held" && !pending && <LinkButton href={`/events/${e.id}/book`} size="sm" className="mt-3">Book again</LinkButton>}
+                    {b.status === "held" && !pending && <LinkButton href={`/events/${e.id}/book`} size="sm" className="mt-3">{t("tickets.again")}</LinkButton>}
                   </div>
                 </div>
                 {b.status === "confirmed" && b.ticket && (
@@ -141,7 +143,7 @@ export function TicketList() {
                       <QRCodeSVG value={b.ticket.qrToken} size={120} level="M" />
                     </div>
                     {b.ticket.checkedInAt ? (
-                      <span className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400"><CheckCircle2 className="size-3.5" /> Checked in</span>
+                      <span className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400"><CheckCircle2 className="size-3.5" /> {t("tickets.checkedIn")}</span>
                     ) : (
                       <code className="max-w-[150px] truncate text-[10px] text-muted" title={b.ticket.qrToken}>{b.ticket.qrToken}</code>
                     )}
@@ -158,11 +160,11 @@ export function TicketList() {
           <motion.div className="fixed inset-0 z-[100] grid place-items-center bg-black/50 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-labelledby="cancel-title">
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="w-full max-w-sm rounded-[2rem] bg-surface p-6 text-center">
               <button onClick={() => setConfirmCancel(null)} className="float-right text-muted" aria-label="Close"><X className="size-5" /></button>
-              <h2 id="cancel-title" className="text-lg font-bold">Cancel this booking?</h2>
-              <p className="mt-2 text-sm text-muted">Your seats will be released. Paid bookings are refunded to the original payment method.</p>
+              <h2 id="cancel-title" className="text-lg font-bold">{t("tickets.cancelTitle")}</h2>
+              <p className="mt-2 text-sm text-muted">{t("tickets.cancelText")}</p>
               <div className="mt-6 flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => setConfirmCancel(null)}>Keep it</Button>
-                <Button variant="accent" className="flex-1" onClick={() => cancel(confirmCancel)}>Yes, cancel</Button>
+                <Button variant="outline" className="flex-1" onClick={() => setConfirmCancel(null)}>{t("tickets.keep")}</Button>
+                <Button variant="accent" className="flex-1" onClick={() => cancel(confirmCancel)}>{t("tickets.yesCancel")}</Button>
               </div>
             </motion.div>
           </motion.div>

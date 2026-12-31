@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { EventItem } from "@eventsphere/shared";
 import { TicketCard } from "@/components/events/ticket-card";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 /**
  * Ticket-shaped event cards. The current card sits in the middle; its neighbours peek in
@@ -11,6 +12,7 @@ import { cn } from "@/lib/cn";
  * horizontal ticket with round arrow buttons on its edges.
  */
 export function HeroSlider({ events }: { events: EventItem[] }) {
+  const t = useT();
   const [i, setI] = useState(0);
   const touchX = useRef<number | null>(null);
   const n = events.length;
@@ -62,7 +64,7 @@ export function HeroSlider({ events }: { events: EventItem[] }) {
         <button
           key={dir}
           onClick={() => go(dir === "prev" ? -1 : 1)}
-          aria-label={dir === "prev" ? "Previous event" : "Next event"}
+          aria-label={dir === "prev" ? t("slider.prevEvent") : t("slider.nextEvent")}
           className={cn(
             "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white text-neutral-900 shadow-lg ring-1 ring-black/5 transition hover:scale-105 md:grid",
             dir === "prev" ? "left-[calc(50%-var(--w)/2)] -translate-x-1/2" : "left-[calc(50%+var(--w)/2)] -translate-x-1/2",
@@ -74,12 +76,12 @@ export function HeroSlider({ events }: { events: EventItem[] }) {
 
       {/* Phone: Prev / Next under the card */}
       <div className="mx-auto flex w-[var(--w)] items-center justify-between px-1 text-sm font-semibold md:hidden">
-        <button onClick={() => go(-1)} className="flex items-center gap-1 py-2" aria-label="Previous event">
-          <ChevronLeft className="size-4" /> Prev
+        <button onClick={() => go(-1)} className="flex items-center gap-1 py-2" aria-label={t("slider.prevEvent")}>
+          <ChevronLeft className="size-4" /> {t("slider.prev")}
         </button>
         <span className="text-xs text-white/80" aria-live="polite">{i + 1} / {n}</span>
-        <button onClick={() => go(1)} className="flex items-center gap-1 py-2" aria-label="Next event">
-          Next <ChevronRight className="size-4" />
+        <button onClick={() => go(1)} className="flex items-center gap-1 py-2" aria-label={t("slider.nextEvent")}>
+          {t("slider.next")} <ChevronRight className="size-4" />
         </button>
       </div>
     </div>

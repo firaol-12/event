@@ -5,8 +5,14 @@ import { LinkButton } from "@/components/ui/button";
 import { CATEGORIES } from "@/lib/data";
 import { formatDay, formatMonth, formatPrice, formatTime, formatYear } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { T } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+/** The category name in the chosen interface language. */
+export function CategoryName({ id }: { id: string }) {
+  return CATEGORIES.some((c) => c.id === id) ? <T k={`cat.${id}` as MessageKey} /> : <>{id}</>;
+}
 
 /** Month / day / year box with the start time in a dark chip underneath. */
 export function DateBadge({ iso, className }: { iso: string; className?: string }) {
@@ -37,7 +43,7 @@ export function EventRow({ event }: { event: EventItem }) {
       </Link>
       <DateBadge iso={event.startsAt} className="self-start" />
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{categoryLabel(event.category)}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"><CategoryName id={event.category} /></p>
         <h3 className="mt-1 font-display text-xl leading-tight sm:text-2xl">
           <Link href={`/events/${event.id}`} className="hover:text-primary">{event.title}</Link>
         </h3>
@@ -46,12 +52,12 @@ export function EventRow({ event }: { event: EventItem }) {
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
           {soldOut ? (
-            <span className="inline-flex h-9 items-center rounded-md bg-surface-2 px-4 text-sm font-semibold text-muted">Sold out</span>
+            <span className="inline-flex h-9 items-center rounded-md bg-surface-2 px-4 text-sm font-semibold text-muted"><T k="card.soldOut" /></span>
           ) : (
-            <LinkButton href={`/events/${event.id}/book`} size="sm" className="rounded-md">Get Tickets</LinkButton>
+            <LinkButton href={`/events/${event.id}/book`} size="sm" className="rounded-md"><T k="card.getTickets" /></LinkButton>
           )}
           <Link href={`/events/${event.id}`} className="text-sm font-medium underline underline-offset-4 hover:text-primary">
-            View Details
+            <T k="card.details" />
           </Link>
         </div>
       </div>

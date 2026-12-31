@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";
 import { api, ApiRequestError } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 export function ForgotForm() {
+  const t = useT();
   const [token, setToken] = useState("");
   const [widget, setWidget] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -39,7 +41,7 @@ export function ForgotForm() {
           <MailCheck className="size-7" />
         </span>
         <p className="mt-4 text-sm text-muted">
-          If <b className="text-fg">{sentTo}</b> has an account, a reset link is on its way. It works for 1 hour.
+          {t("forgot.sent", { email: sentTo })}
         </p>
         {devLink && (
           <Link href={devLink} className="mt-3 block text-xs text-muted underline">
@@ -47,7 +49,7 @@ export function ForgotForm() {
           </Link>
         )}
         <Link href="/login" className="mt-5 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline">
-          Back to sign in
+          {t("forgot.backToSignIn")}
         </Link>
       </div>
     );
@@ -55,18 +57,18 @@ export function ForgotForm() {
   return (
     <>
       <form onSubmit={onSubmit} className="space-y-2.5" noValidate>
-        <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
+        <Field hideLabel label={t("auth.email")} name="email" type="email" autoComplete="email" placeholder={t("auth.email")} error={errors.email} />
         <div>
           <HumanCheck key={widget} onToken={setToken} />
           {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}
         </div>
         {errors.form && <p className="rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">{errors.form}</p>}
         <Button type="submit" className="h-11 w-full rounded-xl" disabled={loading}>
-          {loading ? "Sending…" : "Send reset link"}
+          {loading ? t("forgot.sending") : t("forgot.submit")}
         </Button>
       </form>
       <p className="mt-4 text-center text-sm text-muted">
-        Remembered it? <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">Sign in</Link>
+        {t("forgot.remembered")} <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">{t("nav.signIn")}</Link>
       </p>
     </>
   );

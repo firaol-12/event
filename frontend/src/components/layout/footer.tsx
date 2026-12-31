@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Logo } from "./logo";
-
-const cols = [
-  { title: "Discover", links: [["Events", "/events"], ["Organizers", "/organizers"], ["Map view", "/events?view=map"]] },
-  { title: "Organizers", links: [["Host an event", "/register?type=organizer"], ["Organizer portal", "/dashboard"], ["Ticket check-in", "/dashboard/check-in"]] },
-  { title: "Company", links: [["About", "/about"], ["My tickets", "/tickets"], ["Sign in", "/login"]] },
+import { T } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
+const cols: { title: MessageKey; links: [MessageKey, string][] }[] = [
+  { title: "footer.discover", links: [["nav.events", "/events"], ["nav.organizers", "/organizers"], ["footer.mapView", "/events?view=map"]] },
+  { title: "nav.organizers", links: [["footer.host", "/register?type=organizer"], ["menu.portal", "/dashboard"], ["footer.checkin", "/dashboard/check-in"]] },
+  { title: "footer.company", links: [["nav.about", "/about"], ["menu.tickets", "/tickets"], ["nav.signIn", "/login"]] },
 ];
-
 export function Footer() {
   return (
     <footer className="mt-24 border-t border-line bg-surface">
@@ -14,18 +14,18 @@ export function Footer() {
         <div className="space-y-4">
           <Logo size={44} />
           <p className="max-w-xs text-sm text-muted">
-            Discover events across Ethiopia and book your seat in a minute.
+            <T k="footer.tagline" />
           </p>
-          <p className="text-xs text-muted">Payments run in test mode. All demo data is fake.</p>
+          <p className="text-xs text-muted"><T k="footer.testMode" /></p>
         </div>
         {cols.map((c) => (
           <div key={c.title}>
-            <h3 className="mb-3 text-sm font-semibold">{c.title}</h3>
+            <h3 className="mb-3 text-sm font-semibold"><T k={c.title} /></h3>
             <ul className="space-y-2 text-sm text-muted">
               {c.links.map(([label, href]) => (
                 <li key={href}>
                   <Link href={href} className="hover:text-fg">
-                    {label}
+                    <T k={label} />
                   </Link>
                 </li>
               ))}
@@ -34,7 +34,7 @@ export function Footer() {
         ))}
       </div>
       <div className="border-t border-line py-5 text-center text-xs text-muted">
-        © 2027 Elite Events · Portfolio project
+        <T k="footer.copy" />
       </div>
     </footer>
   );

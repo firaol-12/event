@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { T } from "@/lib/i18n";
 import { AuthShell, Underlined } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 
@@ -8,12 +9,12 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function LoginPage() {
   return (
     <AuthShell
-      title="Welcome Back"
-      subtitle="Please sign in to your account"
-      panelTitle={<>Your next event is <Underlined>one ticket</Underlined> away.</>}
+      title={<T k="login.title" />}
+      subtitle={<T k="login.subtitle" />}
+      panelTitle={<><T k="login.panel1" /><Underlined><T k="login.panelU" /></Underlined><T k="login.panel2" /></>}
       image="/hero/auth-login.jpg"
       imageAlt="A girl waving a yellow flag at a street festival"
-      panelText="Find concerts, festivals and meetups across Ethiopia, check the details and book your seat in a minute."
+      panelText={<T k="login.panelText" />}
     >
       <Suspense>
         <LoginForm />

@@ -9,6 +9,7 @@ import type { EventItem } from "@eventsphere/shared";
 import { CATEGORIES, CITIES } from "@/lib/data";
 import { filterEvents } from "@/lib/filter";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 const EventMap = dynamic(() => import("./event-map").then((m) => m.EventMap), {
   ssr: false,
@@ -20,7 +21,7 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const [showFilters, setShowFilters] = useState(false);
-
+  const t = useT();
   const f = {
     q: params.get("q") ?? "",
     category: params.get("category") ?? "",
@@ -54,10 +55,10 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
             <input
               defaultValue={f.q}
               onChange={(e) => update({ q: e.target.value || null })}
-              placeholder="Search events, venues, tags…"
+              placeholder={t("events.search")}
               className="w-full bg-transparent text-sm outline-none"
               maxLength={100}
-              aria-label="Search events"
+              aria-label={t("nav.search")}
             />
           </label>
           <button
@@ -65,41 +66,41 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
             className={cn(select, "flex items-center gap-2 md:hidden")}
             aria-expanded={showFilters}
           >
-            <SlidersHorizontal className="size-4" /> Filters {active > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-fg">{active}</span>}
+            <SlidersHorizontal className="size-4" /> {t("events.filters")} {active > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-fg">{active}</span>}
           </button>
           <div className={cn("w-full flex-wrap gap-2 md:flex md:w-auto", showFilters ? "flex" : "hidden")}>
             <select aria-label="Category" className={select} value={f.category} onChange={(e) => update({ category: e.target.value || null })}>
-              <option value="">All categories</option>
+              <option value="">{t("events.allCategories")}</option>
               {CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.label}</option>
+                <option key={c.id} value={c.id}>{t(`cat.${c.id}`)}</option>
               ))}
             </select>
             <select aria-label="City" className={select} value={f.city} onChange={(e) => update({ city: e.target.value || null })}>
-              <option value="">Any city</option>
+              <option value="">{t("events.anyCity")}</option>
               {CITIES.map((c) => <option key={c}>{c}</option>)}
             </select>
             <select aria-label="Date" className={select} value={f.when} onChange={(e) => update({ when: e.target.value || null })}>
-              <option value="">Any date</option>
-              <option value="this-month">This month</option>
-              <option value="next-month">Next month</option>
+              <option value="">{t("events.anyDate")}</option>
+              <option value="this-month">{t("events.thisMonth")}</option>
+              <option value="next-month">{t("events.nextMonth")}</option>
             </select>
             <select aria-label="Price" className={select} value={f.price} onChange={(e) => update({ price: e.target.value || null })}>
-              <option value="">Any price</option>
-              <option value="free">Free</option>
-              <option value="paid">Paid</option>
+              <option value="">{t("events.anyPrice")}</option>
+              <option value="free">{t("events.free")}</option>
+              <option value="paid">{t("events.paid")}</option>
             </select>
             <select aria-label="Sort" className={select} value={f.sort} onChange={(e) => update({ sort: e.target.value === "date" ? null : e.target.value })}>
-              <option value="date">Soonest first</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-              <option value="seats">Almost sold out</option>
+              <option value="date">{t("events.sortDate")}</option>
+              <option value="price-asc">{t("events.priceAsc")}</option>
+              <option value="price-desc">{t("events.priceDesc")}</option>
+              <option value="seats">{t("events.sortSeats")}</option>
             </select>
           </div>
           <div className="ml-auto flex rounded-full bg-surface-2 p-1" role="group" aria-label="View">
             {[
-              { id: "list", icon: List, label: "List" },
-              { id: "grid", icon: LayoutGrid, label: "Grid" },
-              { id: "map", icon: MapIcon, label: "Map" },
+              { id: "list", icon: List, label: t("events.list") },
+              { id: "grid", icon: LayoutGrid, label: t("events.grid") },
+              { id: "map", icon: MapIcon, label: t("events.map") },
             ].map((v) => (
               <button
                 key={v.id}
@@ -113,10 +114,10 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 px-1 text-sm">
-          <span className="text-muted">{results.length} {results.length === 1 ? "event" : "events"}</span>
+          <span className="text-muted">{results.length === 1 ? t("events.count1") : t("events.count", { n: results.length })}</span>
           <label className="ml-2 flex cursor-pointer items-center gap-2 text-muted">
             <input type="checkbox" checked={f.allAges} onChange={(e) => update({ allAges: e.target.checked ? "1" : null })} className="accent-[var(--primary)]" />
-            All ages only
+            {t("events.allAges")}
           </label>
           {active > 0 && (
             <button
@@ -132,8 +133,8 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
       <div className="mt-8">
         {results.length === 0 ? (
           <div className="rounded-3xl bg-surface p-14 text-center">
-            <p className="text-lg font-semibold">No events match</p>
-            <p className="mt-1 text-sm text-muted">Try another city or clear the filters.</p>
+            <p className="text-lg font-semibold">{t("events.noMatch")}</p>
+            <p className="mt-1 text-sm text-muted">{t("events.noMatchText")}</p>
           </div>
         ) : view === "map" ? (
           <EventMap events={results} />
