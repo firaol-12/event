@@ -30,6 +30,12 @@ export const envSchema = z
     CHAPA_SECRET_KEY: z.string().optional(),
     CHAPA_WEBHOOK_SECRET: z.string().optional(),
 
+    /** Google sign-in (OAuth client of type "Web application"). Both empty = the Google button explains it's not set up. */
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    /** Defaults to FRONTEND_URL + /api/auth/google/callback; add exactly this URL in the Google console. */
+    GOOGLE_REDIRECT_URI: z.url().optional(),
+
     /** Enables the one-click demo accounts on the login page. */
     DEMO_LOGIN: bool.default(false),
     /** Optional. With a key, the assistant uses Gemini; without one, it uses the built-in rules. */

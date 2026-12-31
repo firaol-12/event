@@ -10,6 +10,7 @@ import { emailTokens, organizers, users } from '../db/schema.js';
 import { hashPassword, randomToken, sha256, shortId, verifyPassword } from '../common/crypto.js';
 import { MailService } from '../mail/mail.service.js';
 import { DEFAULT_AVATAR, DEFAULT_COVER, DEMO_EMAILS } from '../db/seed-data.js';
+import type { GoogleProfile } from './google.service.js';
 import { SessionService } from './session.service.js';
 import { TurnstileService } from './turnstile.service.js';
 
@@ -109,6 +110,7 @@ export class AuthService {
     await this.turnstile.verify(input.turnstileToken, ip);
     const [user] = await this.db.select().from(users).where(eq(users.email, input.email.toLowerCase()));
     dummyHash ??= hashPassword('not-a-real-password-1');
+    // Google-only accounts have no password, so they fail here like a wrong password
     const ok = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash));
     if (!user || !ok) throw new UnauthorizedException({ message: 'Wrong email or password', errorCode: 'BAD_CREDENTIALS' });
     if (!user.emailVerifiedAt) {
@@ -116,6 +118,54 @@ export class AuthService {
     }
     await this.sessions.create(user.id, res);
     return this.sessionUser(user.id);
+  }
+
+  /**
+   * Finds or creates the account for a verified Google identity and returns its id.
+   * Linking by email is allowed only because Google verified the address. If the matching
+   * account was never verified, its password is dropped: someone could have registered the
+   * address first to take over the account once its owner signs in with Google.
+   */
+  async googleSignIn(g: GoogleProfile, intent: { type: 'customer' | 'organizer'; organizationName?: string }): Promise<string> {
+    if (!g.emailVerified) throw new ForbiddenException({ message: 'Your Google email is not verified', errorCode: 'GOOGLE_EMAIL_UNVERIFIED' });
+    return this.db.transaction(async (tx) => {
+      const [bySub] = await tx.select().from(users).where(eq(users.googleSub, g.sub));
+      if (bySub) return bySub.id;
+
+      const [byEmail] = await tx.select().from(users).where(eq(users.email, g.email));
+      if (byEmail) {
+        await tx
+          .update(users)
+          .set({
+            googleSub: g.sub,
+            emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+            ...(byEmail.emailVerifiedAt ? {} : { passwordHash: null }),
+            avatarUrl: byEmail.avatarUrl ?? g.picture ?? null,
+          })
+          .where(eq(users.id, byEmail.id));
+        return byEmail.id;
+      }
+
+      const [u] = await tx
+        .insert(users)
+        .values({ name: g.name.slice(0, 80), email: g.email, passwordHash: null, googleSub: g.sub, role: intent.type, avatarUrl: g.picture, emailVerifiedAt: new Date() })
+        .returning({ id: users.id });
+      if (intent.type === 'organizer') {
+        const orgName = intent.organizationName || `${g.name}'s events`;
+        const base = orgName.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'org';
+        await tx.insert(organizers).values({
+          id: `org-${shortId(8)}`,
+          ownerId: u.id,
+          name: orgName,
+          handle: `${base}${shortId(4)}`,
+          status: 'pending',
+          avatarUrl: g.picture ?? DEFAULT_AVATAR,
+          coverUrl: DEFAULT_COVER,
+          city: 'Addis Ababa',
+        });
+      }
+      return u.id;
+    });
   }
 
   get demoEnabled() {

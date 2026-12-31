@@ -40,7 +40,7 @@ With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer**
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/demo-login`, `/auth/logout`, `GET /auth/me` |
+| Auth | `GET /auth/google`, `GET /auth/google/callback`, `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/demo-login`, `/auth/logout`, `GET /auth/me` |
 | Public | `GET /events`, `/events/:id`, `/events/:id/reviews`, `/organizers`, `/organizers/:id`, `GET /health` |
 | Customer | `GET/POST /bookings`, `GET /bookings/:id`, `POST /bookings/:id/checkout`, `POST /bookings/:id/cancel`, `POST /events/:id/reviews` |
 | Payments | `POST /payments/stripe/webhook`, `POST /payments/chapa/webhook`, `GET /payments/chapa/callback` |
@@ -51,6 +51,7 @@ With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer**
 ## How the important parts work
 
 - **Sessions**: a random token in an `httpOnly`, `SameSite=Lax` cookie. Only its SHA-256 is stored. Passwords use scrypt.
+- **Google sign-in**: OpenID Connect code flow with PKCE, a `state` cookie against login CSRF and a nonce. The ID token is checked against Google's keys, issuer and audience. A Google account links to an existing account with the same email; if that account was never verified, its password is removed first, so nobody can claim an address before its owner. Setup: create an OAuth client (Web application) in Google Cloud, add `http://localhost:3000/api/auth/google/callback` as a redirect URI, and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`.
 - **Email verification**: required before login. Emails go through Brevo; without `BREVO_API_KEY` they are printed to the API log, and in development the verify link is shown on the page.
 - **Turnstile**: every login and registration token is verified with Cloudflare siteverify. Without a secret, development uses Cloudflare's test secret; production refuses to start without a real one.
 - **Seat holds**: `POST /bookings` locks the event row (`SELECT … FOR UPDATE`) and holds seats for 10 minutes, so two buyers can never take the last seat. A job releases expired holds every 30 seconds.

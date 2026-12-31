@@ -7,6 +7,7 @@ import { loginSchema, type Role, type SessionUser } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";
+import { GoogleButton, OrDivider, googleError } from "./google-button";
 import { api, ApiRequestError } from "@/lib/api";
 import { session, useSession } from "@/lib/session";
 import { safeNext } from "@/lib/safe-next";
@@ -23,7 +24,9 @@ const message = (err: unknown) => (err instanceof ApiRequestError ? err.message 
 
 export function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next");
+  const params = useSearchParams();
+  const next = params.get("next");
+  const fromGoogle = googleError(params.get("error"));
   const { demoLogin } = useSession();
   const [token, setToken] = useState("");
   // Turnstile tokens are single use, so the widget remounts after a failed attempt
@@ -69,6 +72,9 @@ export function LoginForm() {
 
   return (
     <>
+      {fromGoogle && <p className="mb-4 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{fromGoogle}</p>}
+      <GoogleButton label="Sign in with Google" query={{ next: next ?? undefined }} />
+      <OrDivider />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" placeholder="••••••••" error={errors.password} />

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, CalendarDays, CreditCard, Loader2, MapPin, Minus, Plus, ShieldCheck, Timer } from "lucide-react";
 import { MAX_TICKETS_PER_BOOKING, bookingSchema, type BookingView, type CheckoutResult, type EventItem, type PaymentProvider } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
+import { TicketFrame } from "@/components/ui/ticket-frame";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatLongDate, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -72,13 +73,16 @@ export function BookingFlow({ event }: { event: EventItem }) {
         <ArrowLeft className="size-4" /> Back to event
       </Link>
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="rounded-[2rem] bg-surface p-6 shadow-sm sm:p-8">
-          <Stepper step={step} free={free} />
+        <TicketFrame
+          topHeight={72}
+          top={<div className="flex h-full items-center bg-primary/10 px-6 sm:px-8"><Stepper step={step} free={free} /></div>}
+          bodyClassName="p-6 pt-2 sm:p-8 sm:pt-2"
+        >
           {error && <p className="mt-4 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{error}</p>}
           <AnimatePresence mode="wait">
             {step === "quantity" && (
               <motion.div key="q" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                <h1 className="mt-6 text-2xl font-bold">How many tickets?</h1>
+                <h1 className="mt-6 font-display text-3xl">How many tickets?</h1>
                 <p className="mt-1 text-sm text-muted">
                   {event.seatsLeft} seats left · up to {max} per booking
                   {event.minAge > 0 && ` · every guest must be ${event.minAge}+`}
@@ -113,12 +117,12 @@ export function BookingFlow({ event }: { event: EventItem }) {
                 <HoldTimer booking={booking} onExpire={() => setStep("expired")} />
                 {free ? (
                   <>
-                    <h1 className="mt-6 text-2xl font-bold">Confirm your free spot</h1>
+                    <h1 className="mt-6 font-display text-3xl">Confirm your free spot</h1>
                     <p className="mt-1 text-sm text-muted">This event is free, so there is nothing to pay.</p>
                   </>
                 ) : (
                   <>
-                    <h1 className="mt-6 text-2xl font-bold">Choose how to pay</h1>
+                    <h1 className="mt-6 font-display text-3xl">Choose how to pay</h1>
                     <p className="mt-1 text-sm text-muted">Test mode. No real money is charged.</p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment provider">
                       <ProviderCard id="chapa" selected={provider === "chapa"} onSelect={() => setProvider("chapa")} title="Chapa" text="telebirr, CBE Birr, M-Pesa and local cards" color="bg-[#7dc400]" />
@@ -152,21 +156,19 @@ export function BookingFlow({ event }: { event: EventItem }) {
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </TicketFrame>
 
-        <aside className="h-fit overflow-hidden rounded-[2rem] bg-surface shadow-sm lg:sticky lg:top-28">
-          <div className="relative h-40">
-            <Image src={event.coverUrl} alt="" fill sizes="380px" className="object-cover" />
-          </div>
-          <div className="p-6">
-            <h2 className="font-bold">{event.title}</h2>
+        <aside className="h-fit lg:sticky lg:top-28">
+          <TicketFrame topHeight={160} top={<Image src={event.coverUrl} alt="" fill sizes="380px" className="object-cover" />} bodyClassName="p-6 pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Your order</p>
+            <h2 className="mt-1 font-display text-2xl leading-tight">{event.title}</h2>
             <p className="mt-2 flex items-center gap-2 text-sm text-muted"><CalendarDays className="size-4" /> {formatLongDate(event.startsAt)}, {formatTime(event.startsAt)}</p>
             <p className="mt-1 flex items-center gap-2 text-sm text-muted"><MapPin className="size-4" /> {event.location.venue}</p>
             <div className="my-5 h-px bg-line" />
             <div className="flex justify-between text-sm"><span className="text-muted">{qty} × {formatPrice(event.price, event.currency)}</span><span>{formatPrice(total, event.currency)}</span></div>
             <div className="mt-2 flex justify-between text-sm"><span className="text-muted">Service fee</span><span>0 {event.currency}</span></div>
             <div className="mt-4 flex justify-between text-lg font-extrabold"><span>Total</span><span>{formatPrice(total, event.currency)}</span></div>
-          </div>
+          </TicketFrame>
         </aside>
       </div>
     </div>
@@ -191,9 +193,22 @@ function Stepper({ step, free }: { step: Step; free: boolean }) {
 
 function ProviderCard({ id, selected, onSelect, title, text, color }: { id: string; selected: boolean; onSelect: () => void; title: string; text: string; color: string }) {
   return (
-    <button role="radio" aria-checked={selected} id={`pay-${id}`} onClick={onSelect} className={cn("flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition", selected ? "border-primary bg-primary/5" : "border-line hover:border-fg/30")}>
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-sm font-black text-white", color)}>{title[0]}</span>
-      <span>
+    // Small horizontal ticket: logo stub on the left, notches where the tear line is
+    <button
+      role="radio"
+      aria-checked={selected}
+      id={`pay-${id}`}
+      onClick={onSelect}
+      className={cn(
+        "flex items-stretch rounded-2xl border-2 text-left transition ticket-h [--cut:68px] [--r:9px]",
+        selected ? "border-primary bg-primary/5" : "border-line bg-surface hover:border-fg/30",
+      )}
+    >
+      <span className="grid w-[66px] shrink-0 place-items-center">
+        <span className={cn("grid size-10 place-items-center rounded-xl text-sm font-black text-white", color)}>{title[0]}</span>
+      </span>
+      <span className="my-3 border-l-2 border-dashed border-line" aria-hidden />
+      <span className="p-4">
         <span className="block font-semibold">{title} <span className="ml-1 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">TEST</span></span>
         <span className="text-xs text-muted">{text}</span>
       </span>

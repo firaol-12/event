@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { CreditCard, FlaskConical, Loader2 } from "lucide-react";
 import type { BookingView } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
+import { TicketFrame } from "@/components/ui/ticket-frame";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -43,11 +44,16 @@ export function TestCheckout() {
 
   return (
     <div className="mx-auto mt-32 max-w-md px-4">
-      <div className="rounded-[2rem] bg-surface p-8 shadow-sm">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
-          <FlaskConical className="size-4" /> Test checkout · no real money
-        </p>
-        <h1 className="mt-3 text-2xl font-bold">Pay with {provider}</h1>
+      <TicketFrame
+        topHeight={64}
+        top={
+          <p className="flex h-full items-center gap-2 bg-amber-400/15 px-6 text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+            <FlaskConical className="size-4" /> Test checkout · no real money
+          </p>
+        }
+        bodyClassName="p-6 pt-4 sm:p-8 sm:pt-5"
+      >
+        <h1 className="font-display text-3xl">Pay with {provider}</h1>
         <p className="mt-1 text-sm text-muted">The API has no {provider} keys, so this page stands in for {provider}&apos;s checkout.</p>
         {booking ? (
           <div className="mt-6 rounded-2xl bg-surface-2 p-4 text-sm">
@@ -73,7 +79,7 @@ export function TestCheckout() {
             Cancel and go back
           </Link>
         )}
-      </div>
+      </TicketFrame>
     </div>
   );
 }

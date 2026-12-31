@@ -8,12 +8,16 @@ import { registerSchema } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";
+import { GoogleButton, OrDivider, googleError } from "./google-button";
 import { api, fieldErrorsFrom } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 export function RegisterForm() {
   const router = useRouter();
-  const initialType = useSearchParams().get("type") === "organizer" ? "organizer" : "customer";
+  const params = useSearchParams();
+  const initialType = params.get("type") === "organizer" ? "organizer" : "customer";
+  const fromGoogle = googleError(params.get("error"));
+  const [orgName, setOrgName] = useState("");
   const [type, setType] = useState<"customer" | "organizer">(initialType);
   const [token, setToken] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -69,16 +73,30 @@ export function RegisterForm() {
         ))}
       </div>
 
+      {fromGoogle && <p className="mb-4 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{fromGoogle}</p>}
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <Field label="Full name" name="name" autoComplete="name" placeholder="Hanna Tesfaye" error={errors.name} />
         <AnimatePresence initial={false}>
           {type === "organizer" && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <Field label="Organization name" name="organizationName" placeholder="Addis Sound Collective" error={errors.organizationName} />
-              <p className="mt-1 text-xs text-muted">Our team reviews new organizers before they can publish events.</p>
+              <Field label="Organization name" name="organizationName" placeholder="Addis Sound Collective" error={errors.organizationName} value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+              <p className="mt-1 text-xs text-muted">Our team reviews new organizers before they can publish events. Needed for Google sign-up too.</p>
             </motion.div>
           )}
         </AnimatePresence>
+        <GoogleButton
+          label="Sign up with Google"
+          query={{ type, org: type === "organizer" ? orgName.trim() : undefined }}
+          onBeforeGo={() => {
+            // Google gives us the name and email, but an organizer also needs an organization name
+            if (type === "organizer" && orgName.trim().length < 2) {
+              setErrors({ organizationName: "Enter your organization name first" });
+              return false;
+            }
+            return true;
+          }}
+        />
+        <OrDivider />
+        <Field label="Full name" name="name" autoComplete="name" placeholder="Hanna Tesfaye" error={errors.name} />
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
         <Field label="Password" name="password" type="password" autoComplete="new-password" placeholder="At least 8 characters, with a number" error={errors.password} />
         <HumanCheck key={widget} onToken={setToken} />

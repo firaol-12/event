@@ -35,13 +35,16 @@ export const users = pgTable(
     name: text().notNull(),
     /** Always stored lower-case */
     email: text().notNull(),
-    passwordHash: text('password_hash').notNull(),
+    /** Null for accounts that only sign in with Google */
+    passwordHash: text('password_hash'),
+    /** Google account id ("sub" claim), set once the user signs in with Google */
+    googleSub: text('google_sub'),
     role: roleEnum().notNull().default('customer'),
     avatarUrl: text('avatar_url'),
     emailVerifiedAt: ts('email_verified_at'),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
-  (t) => [uniqueIndex('users_email_key').on(t.email)],
+  (t) => [uniqueIndex('users_email_key').on(t.email), uniqueIndex('users_google_sub_key').on(t.googleSub)],
 );
 
 /** Server-side sessions. The cookie holds a random token; only its SHA-256 is stored. */

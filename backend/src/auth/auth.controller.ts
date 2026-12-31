@@ -15,6 +15,7 @@ import {
 import { CurrentUser, Public, type AuthUser } from '../common/auth.decorators.js';
 import { AuthService } from './auth.service.js';
 import { SessionService } from './session.service.js';
+import { GoogleService } from './google.service.js';
 
 const strict = { default: { limit: 10, ttl: 60_000 } };
 
@@ -23,6 +24,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly google: GoogleService,
   ) {}
 
   @Public()
@@ -77,7 +79,7 @@ export class AuthController {
   /** Always 200, with `user: null` when signed out, so the frontend can check quietly. */
   @Public()
   @Get('me')
-  async me(@CurrentUser() user: AuthUser | undefined): Promise<{ user: SessionUser | null; demoLogin: boolean }> {
-    return { user: user ? await this.auth.sessionUser(user.id) : null, demoLogin: this.auth.demoEnabled };
+  async me(@CurrentUser() user: AuthUser | undefined): Promise<{ user: SessionUser | null; demoLogin: boolean; googleLogin: boolean }> {
+    return { user: user ? await this.auth.sessionUser(user.id) : null, demoLogin: this.auth.demoEnabled, googleLogin: this.google.enabled };
   }
 }

@@ -23,6 +23,7 @@ const { AppModule } = await import('../src/app.module.js');
 const { configureApp } = await import('../src/main.js');
 const { loadEnv } = await import('../src/config/env.js');
 const { TurnstileService } = await import('../src/auth/turnstile.service.js');
+const { GoogleService } = await import('../src/auth/google.service.js');
 const { BookingsService } = await import('../src/bookings/bookings.service.js');
 const { seed } = await import('../src/db/seed-runner.js');
 const schema = await import('../src/db/schema.js');
@@ -30,6 +31,13 @@ const schema = await import('../src/db/schema.js');
 const db = drizzle(TEST_DB);
 let app: NestExpressApplication;
 let server: App;
+
+// Google is faked: the "code" is a JSON profile, and the nonce must round-trip like the real one
+const google = {
+  enabled: true,
+  authorizeUrl: (p: { state: string; nonce: string }) => `https://accounts.google.com/o/oauth2/v2/auth?state=${p.state}&nonce=${p.nonce}`,
+  exchange: async (code: string, _verifier: string, nonce: string) => ({ ...JSON.parse(code), nonce }),
+};
 
 // Turnstile is Cloudflare's job; here "ok" passes and anything else fails
 const turnstile = {
@@ -45,6 +53,8 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(TurnstileService)
     .useValue(turnstile)
+    .overrideProvider(GoogleService)
+    .useValue(google)
     .compile();
   app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true, logger: false });
   configureApp(app, loadEnv());
@@ -286,5 +296,55 @@ describe('assistant', () => {
 
     const signedOut = await request(server).post('/assistant').send({ message: 'cancel my booking' }).expect(200);
     expect(signedOut.body.kind).toBe('text');
+  });
+});
+
+describe('google sign-in', () => {
+  /** Runs the redirect dance and returns the agent plus where it was sent at the end. */
+  async function viaGoogle(profile: object, start = '/auth/google?next=/events') {
+    const agent = request.agent(server);
+    const begin = await agent.get(start).expect(302);
+    const state = new URL(begin.headers.location).searchParams.get('state');
+    const done = await agent.get('/auth/google/callback').query({ code: JSON.stringify(profile), state }).expect(302);
+    return { agent, location: done.headers.location as string };
+  }
+  const profile = (email: string, extra: object = {}) => ({ sub: `g-${email}`, email, emailVerified: true, name: 'Gee Person', ...extra });
+
+  it('creates a verified account and signs in', async () => {
+    const { agent, location } = await viaGoogle(profile('new.google@test.dev'));
+    expect(location).toBe('http://localhost:3000/events');
+    const me = (await agent.get('/auth/me')).body.user;
+    expect(me).toMatchObject({ email: 'new.google@test.dev', role: 'customer', emailVerified: true });
+  });
+
+  it('rejects a callback whose state does not match this browser', async () => {
+    const agent = request.agent(server);
+    await agent.get('/auth/google').expect(302);
+    const res = await agent.get('/auth/google/callback').query({ code: JSON.stringify(profile('x@test.dev')), state: 'forged' }).expect(302);
+    expect(res.headers.location).toContain('/login?error=google_state');
+    expect((await agent.get('/auth/me')).body.user).toBeNull();
+  });
+
+  it('ignores unsafe redirect targets', async () => {
+    const { location } = await viaGoogle(profile('next.check@test.dev'), '/auth/google?next=//evil.example');
+    expect(location).toBe('http://localhost:3000/tickets');
+  });
+
+  it('drops the password of an unverified account with the same email before linking it', async () => {
+    const email = 'taken.first@test.dev';
+    await request(server).post('/auth/register').send({ name: 'Squatter', email, password: 'attacker1pw', accountType: 'customer', turnstileToken: 'ok' }).expect(201);
+    await viaGoogle(profile(email));
+    await request(server).post('/auth/login').send({ email, password: 'attacker1pw', turnstileToken: 'ok' }).expect(401);
+  });
+
+  it('creates a pending organizer when signing up as one', async () => {
+    const { agent, location } = await viaGoogle(profile('org.google@test.dev'), '/auth/google?type=organizer&org=Google%20Org');
+    expect(location).toBe('http://localhost:3000/dashboard');
+    expect((await agent.get('/auth/me')).body.user).toMatchObject({ role: 'organizer', organizerStatus: 'pending' });
+  });
+
+  it('refuses Google accounts whose email is not verified', async () => {
+    const { location } = await viaGoogle(profile('unverified.g@test.dev', { emailVerified: false }));
+    expect(location).toContain('error=google_unverified');
   });
 });
