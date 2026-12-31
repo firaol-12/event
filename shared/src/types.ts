@@ -245,3 +245,18 @@ export interface NotificationList {
   items: NotificationItem[];
   unread: number;
 }
+
+/** What the AI read from a poster. Every field is a guess the organizer checks before saving. */
+export interface PosterReading {
+  title?: string;
+  description?: string;
+  category?: EventCategory;
+  /** "YYYY-MM-DDTHH:mm", local time in Addis Ababa, ready for a datetime-local input */
+  startsAt?: string;
+  endsAt?: string;
+  venue?: string;
+  city?: string;
+  price?: number;
+  currency?: "ETB" | "USD";
+  minAge?: number;
+}

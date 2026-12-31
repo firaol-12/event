@@ -1,13 +1,13 @@
 "use client";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ImagePlus, Sparkles } from "lucide-react";
-import { eventFormSchema, type OrganizerEventDetail } from "@eventsphere/shared";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Loader2, Sparkles } from "lucide-react";
+import { eventFormSchema, type OrganizerEventDetail, type PosterReading } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "@/components/auth/field";
 import { CATEGORIES, CITIES } from "@/lib/data";
-import { api, fieldErrorsFrom } from "@/lib/api";
+import { api, ApiRequestError, fieldErrorsFrom } from "@/lib/api";
 
 const MAX_IMAGE_MB = 8;
 
@@ -21,6 +21,38 @@ function toLocalInput(iso: string) {
 export function EventForm({ initial }: { initial?: OrganizerEventDetail }) {
   const router = useRouter();
   const editing = !!initial;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
+  const [reading, setReading] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  useEffect(() => {
+    api<{ enabled: boolean }>("/organizer/poster/status").then((r) => setAiEnabled(r.enabled)).catch(() => setAiEnabled(false));
+  }, []);
+  /** Sends the chosen poster to Gemini and fills in only the fields it could read. */
+  async function readPoster() {
+    if (!posterFile || !formRef.current) return;
+    setReading(true);
+    setAiNote(null);
+    try {
+      const body = new FormData();
+      body.set("poster", posterFile);
+      const found = await api<PosterReading>("/organizer/poster/read", { method: "POST", body });
+      const form = formRef.current;
+      const filled: string[] = [];
+      for (const [name, value] of Object.entries(found)) {
+        const el = form.elements.namedItem(name);
+        if (value === undefined || !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) continue;
+        if (el instanceof HTMLSelectElement && ![...el.options].some((o) => o.value === String(value))) continue;
+        el.value = String(value);
+        filled.push(name);
+      }
+      setAiNote(filled.length ? `Filled ${filled.length} field${filled.length === 1 ? "" : "s"} from the poster. Check them before saving.` : "We couldn't find event details on this poster.");
+    } catch (err) {
+      setAiNote(err instanceof ApiRequestError ? err.message : "Could not read the poster. Try again.");
+    } finally {
+      setReading(false);
+    }
+  }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [poster, setPoster] = useState<string | null>(null);
   const [posterFile, setPosterFile] = useState<File | null>(null);
@@ -91,6 +123,7 @@ export function EventForm({ initial }: { initial?: OrganizerEventDetail }) {
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => onSubmit(e, (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish")}
       noValidate
       className="space-y-6"
@@ -118,8 +151,15 @@ export function EventForm({ initial }: { initial?: OrganizerEventDetail }) {
           {errors.poster && <p className="text-xs text-accent">{errors.poster}</p>}
           <div className="rounded-2xl bg-gradient-to-br from-primary/10 to-sky/10 p-4">
             <p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" /> Fill the form from your poster</p>
-            <p className="mt-1 text-xs text-muted">AI reads the date, venue and price from the poster image. Coming in phase 5 (Gemini).</p>
-            <Button type="button" size="sm" variant="outline" className="mt-3" disabled>Read poster</Button>
+            <p className="mt-1 text-xs text-muted">
+              {aiEnabled === false
+                ? "Poster reading is turned off on this server (it needs a Gemini API key). Fill in the form by hand."
+                : "Upload the poster, then let AI read the title, date, venue and price. You check everything before saving."}
+            </p>
+            <Button type="button" size="sm" variant="outline" className="mt-3" disabled={!aiEnabled || !posterFile || reading} onClick={readPoster}>
+              {reading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} {reading ? "Reading…" : posterFile || !aiEnabled ? "Read poster" : "Upload a poster first"}
+            </Button>
+            {aiNote && <p className="mt-2 text-xs text-muted" role="status">{aiNote}</p>}
           </div>
         </div>
       </section>

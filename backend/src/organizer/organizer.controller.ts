@@ -1,11 +1,13 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { checkInSchema } from '@eventsphere/shared';
 import { CurrentUser, Roles, type AuthUser } from '../common/auth.decorators.js';
 import { OrganizerService } from './organizer.service.js';
 import { MAX_UPLOAD_BYTES } from './uploads.service.js';
+import { PosterService } from './poster.service.js';
 
 type Files = { poster?: Express.Multer.File[] };
 type ProfileFiles = { avatar?: Express.Multer.File[]; cover?: Express.Multer.File[] };
@@ -19,7 +21,23 @@ const posterUpload = () =>
 @Roles('organizer')
 @Controller('organizer')
 export class OrganizerController {
-  constructor(private readonly organizer: OrganizerService) {}
+  constructor(
+    private readonly organizer: OrganizerService,
+    private readonly poster: PosterService,
+  ) {}
+  /** Tells the event form whether the "Read poster" button works on this server. */
+  @Get('poster/status')
+  posterStatus() {
+    return { enabled: this.poster.enabled };
+  }
+  /** multipart/form-data with `poster`. Returns form values guessed from the image; nothing is saved. */
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('poster/read')
+  @UseInterceptors(posterUpload())
+  readPoster(@UploadedFiles() files: Files = {}) {
+    return this.poster.read(files.poster?.[0]);
+  }
 
   @Get('overview')
   overview(@CurrentUser() user: AuthUser) {
