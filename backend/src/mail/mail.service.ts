@@ -64,6 +64,22 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p>Someone asked to reset the password of your Elite Events account. If it was you, choose a new password here:</p><p><a href="${escape(link)}">Reset password</a></p><p>The link works for 1 hour. If you didn't ask for this, you can ignore this email.</p>`,
     });
   }
+  confirmNewEmail(to: { email: string; name: string }, link: string) {
+    return this.send({
+      to,
+      subject: 'Confirm your new Elite Events email',
+      text: `Hi ${to.name},\n\nConfirm that you want to use this address for your Elite Events account:\n${link}\n\nThe link works for 24 hours.`,
+      html: `<p>Hi ${escape(to.name)},</p><p>Confirm that you want to use this address for your Elite Events account:</p><p><a href="${escape(link)}">Confirm new email</a></p><p>The link works for 24 hours.</p>`,
+    });
+  }
+  emailChanged(to: { email: string; name: string }, newEmail: string) {
+    return this.send({
+      to,
+      subject: 'Your Elite Events email was changed',
+      text: `Hi ${to.name},\n\nYour Elite Events account now uses ${newEmail}. If you didn't do this, reply to this email right away.`,
+      html: `<p>Hi ${escape(to.name)},</p><p>Your Elite Events account now uses <b>${escape(newEmail)}</b>. If you didn't do this, reply to this email right away.</p>`,
+    });
+  }
   bookingConfirmed(to: { email: string; name: string }, b: { eventTitle: string; quantity: number; ticketsUrl: string }) {
     return this.send({
       to,

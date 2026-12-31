@@ -120,6 +120,8 @@ export interface SessionUser {
   role: Role;
   avatarUrl: string;
   emailVerified: boolean;
+  /** False for accounts that only sign in with Google */
+  hasPassword: boolean;
   organizerId?: string;
   organizerStatus?: OrganizerStatus;
 }

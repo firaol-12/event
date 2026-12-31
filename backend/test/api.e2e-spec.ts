@@ -154,6 +154,46 @@ describe('auth', () => {
   });
 });
 
+describe('account settings', () => {
+  it('renames, and changes the password only with the current one', async () => {
+    const { agent, email } = await newUser();
+    const named = await agent.patch('/account').send({ name: 'New Name' }).expect(200);
+    expect(named.body).toMatchObject({ name: 'New Name', hasPassword: true });
+    const bad = await agent.post('/account/password').send({ currentPassword: 'wrong1234', newPassword: 'fresh1234' }).expect(400);
+    expect(bad.body.errorCode).toBe('BAD_PASSWORD');
+    await agent.post('/account/password').send({ currentPassword: 'secret123', newPassword: 'fresh1234' }).expect(200);
+    expect((await agent.get('/auth/me')).body.user.email).toBe(email); // this device stays signed in
+    await request(server).post('/auth/login').send({ email, password: 'fresh1234', turnstileToken: 'ok' }).expect(200);
+  });
+  it('switches email only after the link in the new inbox is opened', async () => {
+    const { agent, email } = await newUser();
+    const target = `n${Math.random().toString(36).slice(2, 8)}@test.dev`;
+    const req = await agent.post('/account/email').send({ newEmail: target, currentPassword: 'secret123' }).expect(200);
+    expect((await agent.get('/auth/me')).body.user.email).toBe(email);
+    const token = new URL(req.body.devConfirmUrl).searchParams.get('token');
+    await request(server).post('/auth/verify-email').send({ token }).expect(404); // wrong purpose
+    const fresh = request.agent(server);
+    const done = await fresh.post('/account/email/confirm').send({ token }).expect(200);
+    expect(done.body.email).toBe(target);
+    expect((await agent.get('/auth/me')).body.user).toBeNull(); // other sessions signed out
+    await request(server).post('/auth/login').send({ email: target, password: 'secret123', turnstileToken: 'ok' }).expect(200);
+    // Taken addresses get no link
+    const taken = await fresh.post('/account/email').send({ newEmail: 'hanna@demo.elite-events.dev', currentPassword: 'secret123' }).expect(200);
+    expect(taken.body.devConfirmUrl).toBeUndefined();
+  });
+  it('deletes an account, refusing while it has upcoming tickets', async () => {
+    const { agent, email } = await newUser();
+    const hold = await agent.post('/bookings').send({ eventId: 'devfest-addis', quantity: 1 }).expect(201);
+    await agent.post(`/bookings/${hold.body.id}/checkout`).send({}).expect(200);
+    await agent.post('/account/delete').send({ confirm: 'DELETE', currentPassword: 'secret123' }).expect(409);
+    await agent.post(`/bookings/${hold.body.id}/cancel`).expect(200);
+    await agent.post('/account/delete').send({ confirm: 'nope', currentPassword: 'secret123' }).expect(400);
+    await agent.post('/account/delete').send({ confirm: 'DELETE', currentPassword: 'secret123' }).expect(204);
+    expect((await agent.get('/auth/me')).body.user).toBeNull();
+    await request(server).post('/auth/login').send({ email, password: 'secret123', turnstileToken: 'ok' }).expect(401);
+  });
+});
+
 describe('bookings', () => {
   it('never sells more seats than exist when buyers race for the last ones', async () => {
     await db.update(schema.events).set({ seatsLeft: 5 }).where(eq(schema.events.id, 'hawassa-lake-run'));

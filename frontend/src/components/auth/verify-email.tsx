@@ -15,10 +15,10 @@ const homeFor = { customer: "/events", organizer: "/dashboard", admin: "/admin" 
 export function VerifyEmail() {
   const params = useSearchParams();
   const token = params.get("token");
-  return token ? <ConfirmToken token={token} /> : <CheckInbox />;
+  return token ? <ConfirmToken token={token} change={params.get("change") === "1"} /> : <CheckInbox />;
 }
 
-function ConfirmToken({ token }: { token: string }) {
+function ConfirmToken({ token, change }: { token: string; change: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const sent = useRef(false);
@@ -27,13 +27,14 @@ function ConfirmToken({ token }: { token: string }) {
     // The token is single use, so make sure it is only sent once (React may run effects twice in dev)
     if (sent.current) return;
     sent.current = true;
-    api<SessionUser>("/auth/verify-email", { method: "POST", json: { token } })
+    // A new-address link from account settings, or the first verification after sign-up
+    api<SessionUser>(change ? "/account/email/confirm" : "/auth/verify-email", { method: "POST", json: { token } })
       .then((user) => {
         session.signedIn(user);
-        router.replace(homeFor[user.role]);
+        router.replace(change ? "/account" : homeFor[user.role]);
       })
       .catch((err) => setError(err instanceof ApiRequestError ? err.message : "Could not reach the server. Try again."));
-  }, [token, router]);
+  }, [token, change, router]);
 
   return (
     <Card>
@@ -44,8 +45,8 @@ function ConfirmToken({ token }: { token: string }) {
           </span>
           <h1 className="mt-5 text-2xl font-bold">We couldn&apos;t confirm your email</h1>
           <p className="mt-2 text-sm text-muted">{error}</p>
-          <Button className="mt-6 w-full" variant="outline" onClick={() => router.push("/verify-email")}>
-            Get a new link
+          <Button className="mt-6 w-full" variant="outline" onClick={() => router.push(change ? "/account" : "/verify-email")}>
+            {change ? "Back to account settings" : "Get a new link"}
           </Button>
         </>
       ) : (

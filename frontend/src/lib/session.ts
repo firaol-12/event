@@ -43,6 +43,10 @@ export const session = {
   signedIn(user: SessionUser) {
     set({ status: "ready", user });
   },
+  /** The server already ended the session (e.g. the account was deleted). */
+  signedOut() {
+    set({ user: null });
+  },
   async signOut() {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined);
     set({ user: null });

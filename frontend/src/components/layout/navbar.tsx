@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, Ticket, X } from "lucide-react";
+import { Bell, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, Ticket, X } from "lucide-react";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { LinkButton } from "@/components/ui/button";
@@ -160,6 +160,7 @@ function UserArea() {
     { href: "/tickets", label: "My tickets", icon: Ticket, show: true },
     { href: "/dashboard", label: "Organizer portal", icon: LayoutDashboard, show: user.role === "organizer" },
     { href: "/admin", label: "Admin", icon: ShieldCheck, show: user.role === "admin" },
+    { href: "/account", label: "Account settings", icon: Settings, show: true },
   ];
 
   return (

@@ -242,6 +242,7 @@ export class AuthService {
       role: u.role,
       avatarUrl: u.avatarUrl ?? DEFAULT_AVATAR,
       emailVerified: !!u.emailVerifiedAt,
+      hasPassword: !!u.passwordHash,
       ...(row.organizerId ? { organizerId: row.organizerId, organizerStatus: row.organizerStatus! } : {}),
     };
   }

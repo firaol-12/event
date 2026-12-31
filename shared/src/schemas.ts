@@ -102,3 +102,24 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+// Account settings. currentPassword is required by the API when the account has a password
+// (Google-only accounts have none).
+export const profileSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(80),
+});
+export type ProfileInput = z.infer<typeof profileSchema>;
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  newPassword: passwordSchema,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export const changeEmailSchema = z.object({
+  newEmail: z.email("Enter a valid email"),
+  currentPassword: z.string().max(128).optional(),
+});
+export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
+export const deleteAccountSchema = z.object({
+  confirm: z.literal("DELETE", "Type DELETE to confirm"),
+  currentPassword: z.string().max(128).optional(),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
