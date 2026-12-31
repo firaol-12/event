@@ -8,7 +8,7 @@ import {
   ArrowLeft, BadgeCheck, CalendarDays, Check, Clock, Heart, IdCard, MapPin, Pause, Play, Rotate3d, Share2, Star, Ticket, Users,
 } from "lucide-react";
 import type { EventItem, Organizer, Review } from "@eventsphere/shared";
-import { EventPin, Masonry } from "./event-pin";
+import { TicketGrid } from "./ticket-card";
 import { OrganizerSheet } from "@/components/organizers/organizer-sheet";
 import { VenueTour } from "@/components/venue/venue-tour";
 import { Avatar } from "@/components/ui/avatar";
@@ -212,12 +212,8 @@ export function EventCloseup({ event, organizer, organizerEvents, reviews, relat
 
       {related.length > 0 && (
         <section className="mt-16">
-          <h2 className="mb-6 text-center text-2xl font-extrabold tracking-tight">More to explore</h2>
-          <Masonry className="lg:columns-5">
-            {related.map((e, i) => (
-              <EventPin key={e.id} event={e} index={i} />
-            ))}
-          </Masonry>
+          <h2 className="mb-8 text-center font-display text-4xl">More to explore</h2>
+          <TicketGrid events={related} className="xl:grid-cols-4" />
         </section>
       )}
 

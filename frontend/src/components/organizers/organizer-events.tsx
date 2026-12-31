@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import type { EventItem } from "@eventsphere/shared";
-import { EventPin, Masonry } from "@/components/events/event-pin";
+import { TicketGrid } from "@/components/events/ticket-card";
 import { cn } from "@/lib/cn";
 
 export function OrganizerEvents({ events }: { events: EventItem[] }) {
@@ -22,9 +22,7 @@ export function OrganizerEvents({ events }: { events: EventItem[] }) {
         ))}
       </div>
       {list.length ? (
-        <Masonry key={tab}>
-          {list.map((e, i) => <EventPin key={e.id} event={e} index={i} showOrganizer={false} />)}
-        </Masonry>
+        <TicketGrid key={tab} events={list} />
       ) : (
         <p className="py-10 text-center text-muted">Nothing here yet.</p>
       )}

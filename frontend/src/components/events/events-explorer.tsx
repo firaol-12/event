@@ -3,8 +3,8 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LayoutGrid, List, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
-import { EventPin, Masonry } from "./event-pin";
 import { EventRow } from "./event-row";
+import { TicketGrid } from "./ticket-card";
 import type { EventItem } from "@eventsphere/shared";
 import { CATEGORIES, CITIES } from "@/lib/data";
 import { filterEvents } from "@/lib/filter";
@@ -142,11 +142,7 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
             {results.map((e) => <EventRow key={e.id} event={e} />)}
           </div>
         ) : (
-          <Masonry>
-            {results.map((e, i) => (
-              <EventPin key={e.id} event={e} index={i} />
-            ))}
-          </Masonry>
+          <TicketGrid events={results} />
         )}
       </div>
     </div>
