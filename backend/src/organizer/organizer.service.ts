@@ -20,6 +20,7 @@ import { DEFAULT_COVER } from '../db/seed-data.js';
 import { toOrganizer } from '../events/event.mapper.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { UploadsService } from './uploads.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 type UploadedImage = { buffer: Buffer; size: number };
 
@@ -33,6 +34,7 @@ export class OrganizerService {
     @InjectDrizzle() private readonly db: Database,
     private readonly uploads: UploadsService,
     private readonly bookings: BookingsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private async mine(user: AuthUser) {
@@ -168,6 +170,7 @@ export class OrganizerService {
       });
       await tx.insert(eventMedia).values({ id: `${id}-cover`, eventId: id, type: 'image', url: coverUrl, position: 0 });
     });
+    if (publish) await this.announce(org, id, f.title);
     return { id, status: publish ? 'published' : 'draft' };
   }
 
@@ -298,6 +301,10 @@ export class OrganizerService {
       .returning();
     return toOrganizer(row);
   }
+  /** Tells the organizer's followers about a newly published event. */
+  private announce(org: { id: string; name: string }, eventId: string, title: string) {
+    return this.notifications.notifyFollowers(org.id, { kind: 'event', title: `${org.name} announced ${title}`, link: `/events/${eventId}` });
+  }
   async publish(user: AuthUser, eventId: string) {
     const org = await this.mine(user);
     if (org.status !== 'approved') throw new ForbiddenException({ message: 'Your organizer account is waiting for approval', errorCode: 'ORGANIZER_NOT_APPROVED' });
@@ -305,8 +312,9 @@ export class OrganizerService {
       .update(events)
       .set({ status: 'published' })
       .where(and(eq(events.id, eventId), eq(events.organizerId, org.id), eq(events.status, 'draft'), sql`${events.startsAt} > now()`))
-      .returning({ id: events.id });
+      .returning({ id: events.id, title: events.title });
     if (!row) throw new NotFoundException({ message: 'No draft with this id can be published', errorCode: 'NOT_A_DRAFT' });
+    await this.announce(org, row.id, row.title);
     return { id: row.id, status: 'published' };
   }
 

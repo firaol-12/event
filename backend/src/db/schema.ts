@@ -26,6 +26,7 @@ export const bookingStatusEnum = pgEnum('booking_status', ['held', 'confirmed', 
 export const providerEnum = pgEnum('payment_provider', ['stripe', 'free']);
 export const refundStatusEnum = pgEnum('refund_status', ['none', 'pending', 'refunded', 'manual']);
 export const tokenPurposeEnum = pgEnum('token_purpose', ['verify', 'reset', 'email_change']);
+export const notificationKindEnum = pgEnum('notification_kind', ['booking', 'refund', 'event', 'message', 'reminder', 'account']);
 export const mediaTypeEnum = pgEnum('media_type', ['image']);
 
 export const users = pgTable(
@@ -260,4 +261,23 @@ export const organizerMessages = pgTable(
     readAt: ts('read_at'),
   },
   (t) => [index('organizer_messages_org_idx').on(t.organizerId, t.createdAt)],
+);
+
+/** In-app notifications shown under the navbar bell. */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: notificationKindEnum().notNull(),
+    title: text().notNull(),
+    body: text().notNull().default(''),
+    /** A path on the site, e.g. /tickets */
+    link: text(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    readAt: ts('read_at'),
+  },
+  (t) => [index('notifications_user_idx').on(t.userId, t.createdAt), index('notifications_unread_idx').on(t.userId).where(sql`${t.readAt} IS NULL`)],
 );

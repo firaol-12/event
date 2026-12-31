@@ -228,3 +228,20 @@ export interface OrganizerMessage {
   createdAt: string;
   read: boolean;
 }
+
+export type NotificationKind = "booking" | "refund" | "event" | "message" | "reminder" | "account";
+
+export interface NotificationItem {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  link: string | null;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface NotificationList {
+  items: NotificationItem[];
+  unread: number;
+}

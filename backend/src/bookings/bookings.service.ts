@@ -10,6 +10,7 @@ import { randomToken } from '../common/crypto.js';
 import type { AuthUser } from '../common/auth.decorators.js';
 import { MailService } from '../mail/mail.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 type BookingRow = typeof bookings.$inferSelect;
 
@@ -34,6 +35,7 @@ export class BookingsService {
     @InjectEnv() private readonly env: Env,
     private readonly payments: PaymentsService,
     private readonly mail: MailService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -184,6 +186,12 @@ export class BookingsService {
     if (result.kind === 'refund') {
       this.log.warn(`Booking ${bookingId} was paid after its seats were resold; refunding`);
       await this.refund(result.booking);
+      await this.notifications.notify(result.booking.userId, {
+        kind: 'refund',
+        title: 'Your payment is being refunded',
+        body: 'The seats sold out before your payment arrived, so we sent the money back.',
+        link: '/tickets',
+      });
     }
     if (result.kind === 'confirmed') void this.sendConfirmation(result.booking);
   }
@@ -210,6 +218,12 @@ export class BookingsService {
         .innerJoin(events, eq(events.id, b.eventId))
         .where(eq(users.id, b.userId));
       if (row) {
+        await this.notifications.notify(b.userId, {
+          kind: 'booking',
+          title: `You're going to ${row.title}`,
+          body: `${b.quantity} ticket${b.quantity > 1 ? 's' : ''}. Show the QR code at the entrance.`,
+          link: `/tickets?new=${b.id}`,
+        });
         await this.mail.bookingConfirmed(
           { email: row.email, name: row.name },
           { eventTitle: row.title, quantity: b.quantity, ticketsUrl: `${this.env.FRONTEND_URL}/tickets?new=${b.id}` },
@@ -267,6 +281,12 @@ export class BookingsService {
     for (const b of open) {
       if (b.status !== 'confirmed') continue;
       if (b.amount > 0 && (await this.refund(b)) === 'refunded') refunded++;
+      await this.notifications.notify(b.userId, {
+        kind: 'refund',
+        title: `Cancelled: ${eventTitle}`,
+        body: b.amount > 0 ? 'The organizer cancelled this event. Your payment is being refunded.' : 'The organizer cancelled this event.',
+        link: '/tickets',
+      });
       const [u] = await this.db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, b.userId));
       if (u) {
         await this.mail

@@ -16,6 +16,7 @@ import { OrganizerModule } from './organizer/organizer.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { AssistantModule } from './assistant/assistant.module.js';
 import { SocialModule } from './social/social.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SocialModule } from './social/social.module.js';
     // The e2e suite signs up dozens of accounts in seconds; limits are covered in production config
     ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }], skipIf: () => process.env.NODE_ENV === 'test' }),
     AuthModule,
+    NotificationsModule,
     EventsModule,
     BookingsModule,
     OrganizerModule,

@@ -404,6 +404,33 @@ describe('follow and message organizers', () => {
   });
 });
 
+describe('notifications', () => {
+  it('tells the owner about messages and followers about new events, with a real unread count', async () => {
+    const { agent: fan } = await newUser();
+    const { agent: org } = await newUser('organizer');
+    const me = (await org.get('/auth/me')).body.user;
+    const admin = await demo('admin');
+    await admin.patch(`/admin/organizers/${me.organizerId}`).send({ status: 'approved' }).expect(200);
+    await fan.put(`/organizers/${me.organizerId}/follow`).expect(200);
+    await fan.post(`/organizers/${me.organizerId}/messages`).send({ body: 'Is parking available?' }).expect(201);
+    const orgList = (await org.get('/notifications').expect(200)).body;
+    expect(orgList.unread).toBe(2);
+    expect(orgList.items.map((n: { kind: string }) => n.kind).sort()).toEqual(['account', 'message']);
+
+    let req = org.post('/organizer/events').field('intent', 'publish');
+    const fields = { title: 'Fan Night', description: 'A night for the people who follow us on Elite Events.', category: 'music', startsAt: '2031-01-01T18:00:00.000Z', endsAt: '2031-01-01T22:00:00.000Z', venue: 'Hall', city: 'Adama', minAge: '0', price: '0', currency: 'ETB', capacity: '50' };
+    for (const [k, v] of Object.entries(fields)) req = req.field(k, v);
+    const ev = await req.expect(201);
+    const fanList = (await fan.get('/notifications')).body;
+    expect(fanList.items[0]).toMatchObject({ kind: 'event', link: `/events/${ev.body.id}`, read: false });
+    await fan.post(`/notifications/${fanList.items[0].id}/read`).expect(204);
+    expect((await fan.get('/notifications')).body.unread).toBe(0);
+    await org.post('/notifications/read').expect(204);
+    expect((await org.get('/notifications')).body.unread).toBe(0);
+    await request(server).get('/notifications').expect(401);
+  });
+});
+
 describe('assistant', () => {
   it('finds events and never cancels without the user confirming', async () => {
     const found = await request(server).post('/assistant').send({ message: 'free tech events in Addis' }).expect(200);

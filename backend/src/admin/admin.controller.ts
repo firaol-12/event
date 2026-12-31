@@ -1,5 +1,6 @@
 import { Body, Controller, Get, NotFoundException, Param, Patch } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { organizerStatusSchema, type AdminOverview, type OrganizerStatus } from '@eventsphere/shared';
@@ -11,7 +12,10 @@ import { toOrganizer } from '../events/event.mapper.js';
 @Roles('admin')
 @Controller('admin')
 export class AdminController {
-  constructor(@InjectDrizzle() private readonly db: Database) {}
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   @Get('overview')
   async overview(): Promise<AdminOverview> {
@@ -40,6 +44,12 @@ export class AdminController {
   ) {
     const [row] = await this.db.update(organizers).set({ status: body.status }).where(eq(organizers.id, id)).returning();
     if (!row) throw new NotFoundException({ message: 'Organizer not found', errorCode: 'ORGANIZER_NOT_FOUND' });
+    await this.notifications.notify(row.ownerId, {
+      kind: 'account',
+      title: body.status === 'approved' ? 'Your organizer account is approved' : 'Your organizer account was not approved',
+      body: body.status === 'approved' ? 'You can publish events now.' : 'Contact support if you think this is a mistake.',
+      link: '/dashboard',
+    });
     return toOrganizer(row);
   }
 }

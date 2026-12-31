@@ -5,10 +5,14 @@ import type { FollowState, OrganizerMessage, OrganizerMessageInput } from '@even
 import type { Database } from '../db/database.js';
 import { follows, organizerMessages, organizers } from '../db/schema.js';
 import type { AuthUser } from '../common/auth.decorators.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 /** Following organizers and messaging them. */
 @Injectable()
 export class SocialService {
-  constructor(@InjectDrizzle() private readonly db: Database) {}
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly notifications: NotificationsService,
+  ) {}
   private async approved(organizerId: string) {
     const [o] = await this.db.select().from(organizers).where(and(eq(organizers.id, organizerId), eq(organizers.status, 'approved')));
     if (!o) throw new NotFoundException({ message: 'Organizer not found', errorCode: 'ORGANIZER_NOT_FOUND' });
@@ -45,6 +49,7 @@ export class SocialService {
       .insert(organizerMessages)
       .values({ organizerId: o.id, userId: user.id, senderName: user.name, senderEmail: user.email, body: input.body })
       .returning({ id: organizerMessages.id });
+    await this.notifications.notify(o.ownerId, { kind: 'message', title: `New message from ${user.name}`, body: input.body.slice(0, 140), link: '/dashboard/messages' });
     return { id: m.id, organizerId: o.id, ownerId: o.ownerId, organizerName: o.name };
   }
   /** The inbox of the organizer owned by this user, newest first. */

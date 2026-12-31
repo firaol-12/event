@@ -3,13 +3,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, Ticket, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, Ticket, X } from "lucide-react";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { LinkButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { session, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
+import { NotificationBell } from "./notification-bell";
 
 const links = [
   { href: "/", label: "Home" },
@@ -165,10 +166,7 @@ function UserArea() {
 
   return (
     <div className="relative ml-1 flex items-center gap-1" ref={ref}>
-      <button className="relative hidden size-9 place-items-center rounded-full hover:bg-surface-2 sm:grid" aria-label="Notifications">
-        <Bell className="size-[18px]" />
-        <span className="absolute right-2 top-2 size-2 rounded-full bg-accent" />
-      </button>
+      <NotificationBell />
       <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="rounded-full">
         <Avatar src={user.avatarUrl} alt={user.name} size={36} />
       </button>
