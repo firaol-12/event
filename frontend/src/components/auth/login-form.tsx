@@ -5,7 +5,7 @@ import { useState } from "react";
 import { LayoutDashboard, ShieldCheck, User } from "lucide-react";
 import { loginSchema, type Role, type SessionUser } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
-import { Field, fieldErrors } from "./field";
+import { Field, PasswordField, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";
 import { GoogleButton, OrDivider, googleError } from "./google-button";
 import { api, ApiRequestError } from "@/lib/api";
@@ -72,16 +72,16 @@ export function LoginForm() {
 
   return (
     <>
-      {fromGoogle && <p className="mb-4 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{fromGoogle}</p>}
-      <GoogleButton label="Sign in with Google" query={{ next: next ?? undefined }} />
-      <OrDivider />
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" placeholder="••••••••" error={errors.password} />
-        <HumanCheck key={widget} onToken={setToken} />
-        {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}
+      {fromGoogle && <p className="mb-4 rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">{fromGoogle}</p>}
+      <form onSubmit={onSubmit} className="space-y-3" noValidate>
+        <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
+        <PasswordField hideLabel label="Password" name="password" autoComplete="current-password" placeholder="Password" error={errors.password} />
+        <div className="pt-1">
+          <HumanCheck key={widget} onToken={setToken} />
+          {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}
+        </div>
         {errors.form && (
-          <p className="rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">
+          <p className="rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">
             {errors.form}{" "}
             {unverified && (
               <Link href={`/verify-email?email=${encodeURIComponent(unverified)}`} className="font-semibold underline">
@@ -90,24 +90,26 @@ export function LoginForm() {
             )}
           </p>
         )}
-        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+        <Button type="submit" size="lg" className="w-full rounded-xl" disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <p className="mt-4 text-center text-sm text-muted">
-        New here? <Link href="/register" className="font-semibold text-primary">Create an account</Link>
+      <OrDivider label="Or sign in with" />
+      <GoogleButton label="Google" query={{ next: next ?? undefined }} />
+      <p className="mt-6 text-center text-sm text-muted">
+        Don&apos;t have an account? <Link href="/register" className="font-semibold text-primary underline-offset-4 hover:underline">Sign up</Link>
       </p>
       {demoLogin && (
-        <div className="mt-8 rounded-3xl border border-dashed border-line p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Demo accounts (fake data)</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-6 rounded-2xl border border-dashed border-line p-3">
+          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Try a demo account</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
             {demos.map((d) => (
               <button
                 key={d.role}
                 onClick={() => demo(d.role)}
-                className="flex flex-col items-center gap-1 rounded-2xl bg-surface-2 p-3 text-xs font-semibold transition hover:bg-primary hover:text-primary-fg"
+                className="flex flex-col items-center gap-1 rounded-xl bg-surface-2 p-2.5 text-xs font-semibold transition hover:bg-primary hover:text-primary-fg"
               >
-                <d.icon className="size-5" /> {d.label}
+                <d.icon className="size-4" /> {d.label}
               </button>
             ))}
           </div>

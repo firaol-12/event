@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthShell, Underlined } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to book events and see your tickets.">
+    <AuthShell
+      title="Welcome Back"
+      subtitle="Please sign in to your account"
+      panelTitle={<>Your next event is <Underlined>one ticket</Underlined> away.</>}
+      panelText="Find concerts, festivals and meetups across Ethiopia, look around the venue in 360° and book your seat in a minute."
+    >
       <Suspense>
         <LoginForm />
       </Suspense>

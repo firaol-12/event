@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthShell, Underlined } from "@/components/auth/auth-shell";
 import { RegisterForm } from "@/components/auth/register-form";
 
 export const metadata: Metadata = { title: "Create account" };
 
 export default function RegisterPage() {
   return (
-    <AuthShell title="Create your account" subtitle="Book events in seconds, or apply to host your own.">
+    <AuthShell
+      title="Create Account"
+      subtitle="Book events in seconds, or apply to host your own"
+      panelTitle={<>Join the crowd at every <Underlined>celebration.</Underlined></>}
+      panelText="Save your tickets in one place, get reminders before the doors open, and check in with a QR code."
+    >
       <Suspense>
         <RegisterForm />
       </Suspense>
