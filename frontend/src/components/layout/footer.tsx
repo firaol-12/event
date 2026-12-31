@@ -12,7 +12,7 @@ export function Footer() {
     <footer className="mt-24 border-t border-line bg-surface">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
-          <Logo />
+          <Logo size={52} />
           <p className="max-w-xs text-sm text-muted">
             Discover events, walk through the venue in 360° and book your seat in a minute.
           </p>

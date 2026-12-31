@@ -1,19 +1,19 @@
+import Image from "next/image";
 import Link from "next/link";
 
-export function Logo() {
+/** Brand ticket logo (public/brand/logo.png, transparent, 2x for sharp screens). */
+export function Logo({ size = 44 }: { size?: number }) {
   return (
-    <Link href="/" className="flex items-center gap-2 font-bold tracking-tight" aria-label="EventSphere home">
-      <span className="relative grid size-9 place-items-center rounded-full bg-primary text-primary-fg">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-          <circle cx="12" cy="12" r="8" />
-          <ellipse cx="12" cy="12" rx="8" ry="3.2" />
-          <path d="M12 4c2.4 2.2 2.4 13.8 0 16" />
-        </svg>
-        <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-surface bg-accent" />
-      </span>
-      <span className="text-lg">
-        Event<span className="text-primary">Sphere</span>
-      </span>
+    <Link href="/" className="flex shrink-0 items-center transition hover:scale-[1.03]" aria-label="EventSphere home">
+      <Image
+        src="/brand/logo.png"
+        alt="EventSphere"
+        width={Math.round((size * 291) / 176)}
+        height={size}
+        preload
+        className="h-auto"
+        style={{ height: size, width: "auto" }}
+      />
     </Link>
   );
 }
