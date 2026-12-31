@@ -124,6 +124,22 @@ describe('auth', () => {
     await request(server).post('/auth/login').send({ email: 'hanna@demo.elite-events.dev', password: 'elite-events-demo1', turnstileToken: 'bad' }).expect(400);
   });
 
+  it('resets a forgotten password once, signing out other sessions', async () => {
+    const { agent: old, email } = await newUser();
+    const unknown = await request(server).post('/auth/forgot-password').send({ email: 'nobody@test.dev', turnstileToken: 'ok' }).expect(200);
+    expect(unknown.body).toEqual({});
+    const sent = await request(server).post('/auth/forgot-password').send({ email, turnstileToken: 'ok' }).expect(200);
+    const token = new URL(sent.body.devResetUrl).searchParams.get('token');
+    await request(server).post('/auth/reset-password').send({ token, password: 'short' }).expect(400);
+    const fresh = request.agent(server);
+    await fresh.post('/auth/reset-password').send({ token, password: 'newpass123' }).expect(200);
+    await request(server).post('/auth/reset-password').send({ token, password: 'other1234' }).expect(404); // single use
+    expect((await old.get('/auth/me')).body.user).toBeNull();
+    expect((await fresh.get('/auth/me')).body.user.email).toBe(email);
+    await request(server).post('/auth/login').send({ email, password: 'newpass123', turnstileToken: 'ok' }).expect(200);
+    // A reset token can't be used to verify an email, and the other way round
+    await request(server).post('/auth/verify-email').send({ token }).expect(404);
+  });
   it('blocks state-changing requests from other sites', async () => {
     const agent = await demo('customer');
     const res = await agent.post('/bookings').set('origin', 'https://evil.example').send({ eventId: 'devfest-addis', quantity: 1 }).expect(403);

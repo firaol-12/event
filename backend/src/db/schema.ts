@@ -24,6 +24,7 @@ export const currencyEnum = pgEnum('currency', ['ETB', 'USD']);
 export const bookingStatusEnum = pgEnum('booking_status', ['held', 'confirmed', 'cancelled', 'expired']);
 export const providerEnum = pgEnum('payment_provider', ['stripe', 'free']);
 export const refundStatusEnum = pgEnum('refund_status', ['none', 'pending', 'refunded', 'manual']);
+export const tokenPurposeEnum = pgEnum('token_purpose', ['verify', 'reset', 'email_change']);
 export const mediaTypeEnum = pgEnum('media_type', ['image']);
 
 export const users = pgTable(
@@ -59,11 +60,15 @@ export const sessions = pgTable(
   (t) => [index('sessions_user_idx').on(t.userId)],
 );
 
+/** Single-use links sent by email: verify the address, reset the password, or confirm a new address. */
 export const emailTokens = pgTable('email_tokens', {
   tokenHash: text('token_hash').primaryKey(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
+  purpose: tokenPurposeEnum().notNull().default('verify'),
+  /** The address to switch to, for purpose = email_change */
+  newEmail: text('new_email'),
   expiresAt: ts('expires_at').notNull(),
   usedAt: ts('used_at'),
   createdAt: ts('created_at').notNull().defaultNow(),

@@ -3,11 +3,15 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
+  forgotPasswordSchema,
   loginSchema,
+  resetPasswordSchema,
   registerSchema,
   resendVerificationSchema,
   verifyEmailSchema,
+  type ForgotPasswordInput,
   type LoginInput,
+  type ResetPasswordInput,
   type RegisterInput,
   type Role,
   type SessionUser,
@@ -50,6 +54,20 @@ export class AuthController {
     await this.auth.resendVerification(body.email);
   }
 
+  @Public()
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('forgot-password')
+  forgot(@Body({ schema: forgotPasswordSchema }) body: ForgotPasswordInput, @Req() req: Request) {
+    return this.auth.forgotPassword(body, req.ip);
+  }
+  @Public()
+  @Throttle(strict)
+  @HttpCode(200)
+  @Post('reset-password')
+  reset(@Body({ schema: resetPasswordSchema }) body: ResetPasswordInput, @Res({ passthrough: true }) res: Response) {
+    return this.auth.resetPassword(body, res);
+  }
   @Public()
   @Throttle(strict)
   @HttpCode(200)

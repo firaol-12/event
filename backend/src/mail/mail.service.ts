@@ -56,6 +56,14 @@ export class MailService {
     });
   }
 
+  passwordReset(to: { email: string; name: string }, link: string) {
+    return this.send({
+      to,
+      subject: 'Reset your Elite Events password',
+      text: `Hi ${to.name},\n\nSomeone asked to reset the password of your Elite Events account. If it was you, choose a new password here:\n${link}\n\nThe link works for 1 hour. If you didn't ask for this, you can ignore this email.`,
+      html: `<p>Hi ${escape(to.name)},</p><p>Someone asked to reset the password of your Elite Events account. If it was you, choose a new password here:</p><p><a href="${escape(link)}">Reset password</a></p><p>The link works for 1 hour. If you didn't ask for this, you can ignore this email.</p>`,
+    });
+  }
   bookingConfirmed(to: { email: string; name: string }, b: { eventTitle: string; quantity: number; ticketsUrl: string }) {
     return this.send({
       to,

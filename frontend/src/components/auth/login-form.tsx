@@ -76,6 +76,9 @@ export function LoginForm() {
       <form onSubmit={onSubmit} className="space-y-2.5" noValidate>
         <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
         <PasswordField hideLabel label="Password" name="password" autoComplete="current-password" placeholder="Password" error={errors.password} />
+        <div className="flex justify-end">
+          <Link href="/forgot-password" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">Forgot password?</Link>
+        </div>
         <div>
           <HumanCheck key={widget} onToken={setToken} />
           {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}

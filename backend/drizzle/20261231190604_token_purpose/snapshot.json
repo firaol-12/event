@@ -1,0 +1,112 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6f324195-1a87-40e0-afeb-0b6a6ad37666",
+  "prevIds": [
+    "037b1371-380f-48b2-8c7c-d12b94614484"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "token_purpose"
+      ],
+      "writes": [
+        "s|enum|public.token_purpose",
+        "n|enum|public.token_purpose",
+        "e|enum|public.token_purpose",
+        "n|type|public.token_purpose"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_tokens",
+        "purpose"
+      ],
+      "writes": [
+        "s|col|public.email_tokens.purpose",
+        "n|col|public.email_tokens.purpose",
+        "e|col|public.email_tokens.purpose"
+      ],
+      "reads": [
+        "n|tbl|public.email_tokens",
+        "n|sch|public",
+        "n|enum|public.token_purpose"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_tokens",
+        "new_email"
+      ],
+      "writes": [
+        "s|col|public.email_tokens.new_email",
+        "n|col|public.email_tokens.new_email",
+        "e|col|public.email_tokens.new_email"
+      ],
+      "reads": [
+        "n|tbl|public.email_tokens",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "token_purpose",
+        "values": [
+          "verify",
+          "reset",
+          "email_change"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_tokens",
+        "name": "purpose",
+        "type": "token_purpose",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'verify'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_tokens",
+        "name": "new_email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

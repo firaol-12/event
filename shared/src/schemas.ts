@@ -5,7 +5,7 @@ import { z } from "zod";
 export const HOLD_MINUTES = 10;
 export const MAX_TICKETS_PER_BOOKING = 10;
 
-const password = z
+export const passwordSchema = z
   .string()
   .min(8, "Use at least 8 characters")
   .max(128, "Use at most 128 characters")
@@ -22,7 +22,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Enter your name").max(80),
   email: z.email("Enter a valid email"),
-  password,
+  password: passwordSchema,
   accountType: z.enum(["customer", "organizer"]),
   organizationName: z.string().trim().max(120).optional(),
   turnstileToken: z.string().min(1, "Complete the human check"),
@@ -91,3 +91,14 @@ export const reviewSchema = z.object({
   comment: z.string().trim().min(2, "Write a short comment").max(500),
 });
 export type ReviewInput = z.infer<typeof reviewSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.email("Enter a valid email"),
+  turnstileToken: z.string().min(1, "Complete the human check"),
+});
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: passwordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundExce
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { Response } from 'express';
-import type { LoginInput, RegisterInput, Role, SessionUser } from '@eventsphere/shared';
+import type { ForgotPasswordInput, LoginInput, RegisterInput, ResetPasswordInput, Role, SessionUser } from '@eventsphere/shared';
 import { InjectEnv } from '../config/env.module.js';
 import type { Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
@@ -15,6 +15,7 @@ import { SessionService } from './session.service.js';
 import { TurnstileService } from './turnstile.service.js';
 
 const VERIFY_HOURS = 24;
+const RESET_MINUTES = 60;
 
 // Used when the email is unknown, so a failed login takes as long as a wrong password.
 let dummyHash: Promise<string> | undefined;
@@ -96,7 +97,7 @@ export class AuthService {
       const [row] = await tx
         .update(emailTokens)
         .set({ usedAt: new Date() })
-        .where(and(eq(emailTokens.tokenHash, tokenHash), isNull(emailTokens.usedAt), gt(emailTokens.expiresAt, new Date())))
+        .where(and(eq(emailTokens.tokenHash, tokenHash), eq(emailTokens.purpose, 'verify'), isNull(emailTokens.usedAt), gt(emailTokens.expiresAt, new Date())))
         .returning({ userId: emailTokens.userId });
       if (!row) throw new NotFoundException({ message: 'This link is invalid or has expired', errorCode: 'TOKEN_INVALID' });
       await tx.update(users).set({ emailVerifiedAt: new Date() }).where(and(eq(users.id, row.userId), isNull(users.emailVerifiedAt)));
@@ -106,6 +107,52 @@ export class AuthService {
     return this.sessionUser(userId);
   }
 
+  /**
+   * Emails a one-hour reset link. The answer is the same for unknown emails, so the endpoint
+   * can't be used to find accounts. Older unused reset links stop working.
+   */
+  async forgotPassword(input: ForgotPasswordInput, ip: string | undefined) {
+    await this.turnstile.verify(input.turnstileToken, ip);
+    const [user] = await this.db.select().from(users).where(eq(users.email, input.email.toLowerCase()));
+    if (!user) return {};
+    const token = randomToken();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(emailTokens)
+        .set({ usedAt: new Date() })
+        .where(and(eq(emailTokens.userId, user.id), eq(emailTokens.purpose, 'reset'), isNull(emailTokens.usedAt)));
+      await tx.insert(emailTokens).values({
+        tokenHash: sha256(token),
+        userId: user.id,
+        purpose: 'reset',
+        expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000),
+      });
+    });
+    const link = `${this.env.FRONTEND_URL}/reset-password?token=${token}`;
+    await this.mail.passwordReset({ email: user.email, name: user.name }, link);
+    return !this.mail.enabled && !this.env.isProd ? { devResetUrl: link } : {};
+  }
+  /**
+   * Sets the new password, signs the user out on every device and signs them in here.
+   * Opening the emailed link proves the user owns the address, so it also counts as verified.
+   */
+  async resetPassword(input: ResetPasswordInput, res: Response): Promise<SessionUser> {
+    const passwordHash = await hashPassword(input.password);
+    const userId = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(emailTokens)
+        .set({ usedAt: new Date() })
+        .where(and(eq(emailTokens.tokenHash, sha256(input.token)), eq(emailTokens.purpose, 'reset'), isNull(emailTokens.usedAt), gt(emailTokens.expiresAt, new Date())))
+        .returning({ userId: emailTokens.userId });
+      if (!row) throw new NotFoundException({ message: 'This reset link is invalid or has expired', errorCode: 'TOKEN_INVALID' });
+      const [u] = await tx.select({ verified: users.emailVerifiedAt }).from(users).where(eq(users.id, row.userId));
+      await tx.update(users).set({ passwordHash, emailVerifiedAt: u?.verified ?? new Date() }).where(eq(users.id, row.userId));
+      return row.userId;
+    });
+    await this.sessions.destroyAllFor(userId);
+    await this.sessions.create(userId, res);
+    return this.sessionUser(userId);
+  }
   async login(input: LoginInput, ip: string | undefined, res: Response): Promise<SessionUser> {
     await this.turnstile.verify(input.turnstileToken, ip);
     const [user] = await this.db.select().from(users).where(eq(users.email, input.email.toLowerCase()));
