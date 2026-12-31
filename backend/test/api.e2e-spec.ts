@@ -348,6 +348,34 @@ describe('organizer portal', () => {
     const pub = await request(server).get(`/events/${draft.body.id}`).expect(200);
     expect(pub.body).toMatchObject({ title: 'E2E Launch Party', price: 250, seatsLeft: 80, status: 'published' });
     expect(pub.body.coverUrl).toMatch(/\/uploads\/[\w-]+\.png$/);
+
+    // Edit: capacity can't go below seats taken, other fields change
+    const { agent: buyer } = await newUser();
+    const hold = await buyer.post('/bookings').send({ eventId: draft.body.id, quantity: 3 }).expect(201);
+    await db.update(schema.bookings).set({ status: 'confirmed', confirmedAt: new Date(), paymentRef: `test_${hold.body.id}` }).where(eq(schema.bookings.id, hold.body.id));
+    const edit = (over: Record<string, string>) => {
+      let req = agent.patch(`/organizer/events/${draft.body.id}`);
+      for (const [k, v] of Object.entries({ ...fields, ...over })) req = req.field(k, v);
+      return req;
+    };
+    await edit({ capacity: '2' }).expect(400);
+    await edit({ title: 'E2E Launch Party v2', capacity: '50' }).expect(200);
+    expect((await request(server).get(`/events/${draft.body.id}`)).body).toMatchObject({ title: 'E2E Launch Party v2', capacity: 50, seatsLeft: 47 });
+
+    // Another organizer can't touch it; cancelling refunds the buyer
+    const sound = await demo('organizer');
+    await sound.post(`/organizer/events/${draft.body.id}/cancel`).expect(404);
+    const cancelled = await agent.post(`/organizer/events/${draft.body.id}/cancel`).expect(200);
+    expect(cancelled.body).toMatchObject({ status: 'cancelled', cancelled: 1, refunded: 1 });
+    expect((await buyer.get(`/bookings/${hold.body.id}`)).body.status).toBe('cancelled');
+    expect((await db.select().from(schema.bookings).where(eq(schema.bookings.id, hold.body.id)))[0].refundStatus).toBe('refunded');
+    await buyer.post('/bookings').send({ eventId: draft.body.id, quantity: 1 }).expect(404);
+    await edit({}).expect(409);
+
+    // Profile
+    const prof = await agent.patch('/organizer/profile').field('name', 'Renamed Org').field('bio', 'We run parties.').field('city', 'Adama').attach('avatar', png, 'a.png').expect(200);
+    expect(prof.body).toMatchObject({ name: 'Renamed Org', bio: 'We run parties.', city: 'Adama' });
+    expect(prof.body.avatarUrl).toMatch(/\/uploads\//);
   });
 });
 

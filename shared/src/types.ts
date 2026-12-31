@@ -159,6 +159,26 @@ export interface OrganizerEventRow {
   coverUrl: string;
 }
 
+/** One of the organizer's own events, with the values the edit form needs. */
+export interface OrganizerEventDetail {
+  id: string;
+  title: string;
+  description: string;
+  category: EventItem["category"];
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  city: string;
+  minAge: number;
+  requirements: string[];
+  price: number;
+  currency: EventItem["currency"];
+  capacity: number;
+  seatsLeft: number;
+  status: EventStatus;
+  coverUrl: string;
+}
+
 export interface OrganizerOverview {
   organizer: Organizer;
   stats: { ticketsSold: number; revenue: { currency: string; amount: number }[]; upcomingEvents: number; checkedInToday: number };

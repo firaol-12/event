@@ -80,6 +80,15 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p>Your Elite Events account now uses <b>${escape(newEmail)}</b>. If you didn't do this, reply to this email right away.</p>`,
     });
   }
+  eventCancelled(to: { email: string; name: string }, e: { eventTitle: string; refund: boolean; ticketsUrl: string }) {
+    const refund = e.refund ? 'Your payment is being refunded to the card you used. It can take 5 to 10 days to show.' : '';
+    return this.send({
+      to,
+      subject: `Cancelled: ${e.eventTitle}`,
+      text: `Hi ${to.name},\n\nThe organizer cancelled ${e.eventTitle}. ${refund}\nYour bookings: ${e.ticketsUrl}`,
+      html: `<p>Hi ${escape(to.name)},</p><p>The organizer cancelled <b>${escape(e.eventTitle)}</b>. ${escape(refund)}</p><p><a href="${escape(e.ticketsUrl)}">See your bookings</a></p>`,
+    });
+  }
   bookingConfirmed(to: { email: string; name: string }, b: { eventTitle: string; quantity: number; ticketsUrl: string }) {
     return this.send({
       to,

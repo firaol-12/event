@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { LayoutDashboard, PlusCircle, ScanLine } from "lucide-react";
+import { LayoutDashboard, PlusCircle, ScanLine, Store } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
@@ -11,6 +11,7 @@ const items = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/events/new", label: "Create event", icon: PlusCircle },
   { href: "/dashboard/check-in", label: "Check-in", icon: ScanLine },
+  { href: "/dashboard/profile", label: "Profile", icon: Store },
 ];
 
 export function DashboardNav() {

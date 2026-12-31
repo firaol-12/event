@@ -1,11 +1,13 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
   CITY_COORDS,
   eventFormSchema,
+  organizerProfileSchema,
   type CheckInResult,
   type City,
+  type OrganizerEventDetail,
   type OrganizerEventRow,
   type OrganizerOverview,
   type RecentTicket,
@@ -16,6 +18,7 @@ import { shortId } from '../common/crypto.js';
 import type { AuthUser } from '../common/auth.decorators.js';
 import { DEFAULT_COVER } from '../db/seed-data.js';
 import { toOrganizer } from '../events/event.mapper.js';
+import { BookingsService } from '../bookings/bookings.service.js';
 import { UploadsService } from './uploads.service.js';
 
 type UploadedImage = { buffer: Buffer; size: number };
@@ -29,6 +32,7 @@ export class OrganizerService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly uploads: UploadsService,
+    private readonly bookings: BookingsService,
   ) {}
 
   private async mine(user: AuthUser) {
@@ -129,25 +133,7 @@ export class OrganizerService {
       throw new ForbiddenException({ message: 'Your organizer account is waiting for approval. Save a draft for now.', errorCode: 'ORGANIZER_NOT_APPROVED' });
     }
 
-    const num = (k: string) => (body[k] === undefined || body[k] === '' ? NaN : Number(body[k]));
-    const parsed = eventFormSchema.safeParse({
-      ...body,
-      minAge: num('minAge'),
-      price: num('price'),
-      capacity: num('capacity'),
-      requirements: body.requirements || undefined,
-    });
-    if (!parsed.success) {
-      throw new BadRequestException({ message: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`), errorCode: 'VALIDATION' });
-    }
-    const f = parsed.data;
-    const startsAt = new Date(f.startsAt);
-    const endsAt = new Date(f.endsAt);
-    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) {
-      throw new BadRequestException({ message: ['startsAt: Use an ISO date-time'], errorCode: 'VALIDATION' });
-    }
-    if (startsAt <= new Date()) throw new BadRequestException({ message: ['startsAt: Pick a time in the future'], errorCode: 'VALIDATION' });
-
+    const { f, startsAt, endsAt } = this.parseForm(body);
     // Validate and store files before touching the database
     const coverUrl = files.poster?.[0] ? await this.uploads.saveImage(files.poster[0], 'poster') : DEFAULT_COVER;
 
@@ -185,6 +171,133 @@ export class OrganizerService {
     return { id, status: publish ? 'published' : 'draft' };
   }
 
+  /** Validates the multipart event fields (all strings) with the shared form schema. */
+  private parseForm(body: Record<string, unknown>) {
+    const num = (k: string) => (body[k] === undefined || body[k] === '' ? NaN : Number(body[k]));
+    const parsed = eventFormSchema.safeParse({
+      ...body,
+      minAge: num('minAge'),
+      price: num('price'),
+      capacity: num('capacity'),
+      requirements: body.requirements || undefined,
+    });
+    if (!parsed.success) {
+      throw new BadRequestException({ message: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`), errorCode: 'VALIDATION' });
+    }
+    const f = parsed.data;
+    const startsAt = new Date(f.startsAt);
+    const endsAt = new Date(f.endsAt);
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) {
+      throw new BadRequestException({ message: ['startsAt: Use an ISO date-time'], errorCode: 'VALIDATION' });
+    }
+    if (startsAt <= new Date()) throw new BadRequestException({ message: ['startsAt: Pick a time in the future'], errorCode: 'VALIDATION' });
+
+    return { f, startsAt, endsAt };
+  }
+  async getEvent(user: AuthUser, eventId: string): Promise<OrganizerEventDetail> {
+    const org = await this.mine(user);
+    const [e] = await this.db.select().from(events).where(and(eq(events.id, eventId), eq(events.organizerId, org.id)));
+    if (!e) throw new NotFoundException({ message: 'Event not found', errorCode: 'EVENT_NOT_FOUND' });
+    return {
+      id: e.id,
+      title: e.title,
+      description: e.description,
+      category: e.category,
+      startsAt: e.startsAt.toISOString(),
+      endsAt: e.endsAt.toISOString(),
+      venue: e.venue,
+      city: e.city,
+      minAge: e.minAge,
+      requirements: e.requirements,
+      price: e.price,
+      currency: e.currency,
+      capacity: e.capacity,
+      seatsLeft: e.seatsLeft,
+      status: e.status,
+      coverUrl: e.coverUrl,
+    };
+  }
+  /**
+   * Edits a draft or published event. Bookings keep the price they were made at. Capacity
+   * can't drop below the seats already sold or held.
+   */
+  async updateEvent(user: AuthUser, eventId: string, body: Record<string, unknown>, files: { poster?: UploadedImage[] }) {
+    const org = await this.mine(user);
+    const { f, startsAt, endsAt } = this.parseForm(body);
+    const coverUrl = files.poster?.[0] ? await this.uploads.saveImage(files.poster[0], 'poster') : undefined;
+    const [lat, lng] = CITY_COORDS[f.city as City] ?? CITY_COORDS['Addis Ababa'];
+    return this.db.transaction(async (tx) => {
+      const [e] = await tx.select().from(events).where(and(eq(events.id, eventId), eq(events.organizerId, org.id))).for('update');
+      if (!e) throw new NotFoundException({ message: 'Event not found', errorCode: 'EVENT_NOT_FOUND' });
+      if (e.status !== 'draft' && e.status !== 'published') {
+        throw new ConflictException({ message: `A ${e.status} event can't be edited`, errorCode: 'NOT_EDITABLE' });
+      }
+      const taken = e.capacity - e.seatsLeft;
+      if (f.capacity < taken) {
+        throw new BadRequestException({ message: [`capacity: ${taken} seats are already sold or held`], errorCode: 'VALIDATION' });
+      }
+      await tx
+        .update(events)
+        .set({
+          title: f.title,
+          description: f.description,
+          category: f.category,
+          startsAt,
+          endsAt,
+          venue: f.venue,
+          city: f.city,
+          address: `${f.venue}, ${f.city}`,
+          lat,
+          lng,
+          minAge: f.minAge,
+          requirements: (f.requirements ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 10),
+          price: Math.round(f.price),
+          currency: f.currency,
+          capacity: f.capacity,
+          seatsLeft: f.capacity - taken,
+          ...(coverUrl ? { coverUrl } : {}),
+        })
+        .where(eq(events.id, e.id));
+      if (coverUrl) {
+        await tx
+          .insert(eventMedia)
+          .values({ id: `${e.id}-cover`, eventId: e.id, type: 'image', url: coverUrl, position: 0 })
+          .onConflictDoUpdate({ target: eventMedia.id, set: { url: coverUrl } });
+      }
+      return { id: e.id, status: e.status };
+    });
+  }
+  /**
+   * Cancels an upcoming event. It is marked cancelled first so no new seats can be held, then
+   * every booking is cancelled and paid ones are refunded.
+   */
+  async cancelEvent(user: AuthUser, eventId: string) {
+    const org = await this.mine(user);
+    const [e] = await this.db
+      .update(events)
+      .set({ status: 'cancelled' })
+      .where(and(eq(events.id, eventId), eq(events.organizerId, org.id), inArray(events.status, ['draft', 'published']), sql`${events.startsAt} > now()`))
+      .returning({ id: events.id, title: events.title });
+    if (!e) throw new NotFoundException({ message: 'No upcoming event with this id can be cancelled', errorCode: 'NOT_CANCELLABLE' });
+    const result = await this.bookings.cancelAllForEvent(e.id, e.title);
+    return { id: e.id, status: 'cancelled' as const, ...result };
+  }
+  /** Name, bio, city, and optional new avatar and cover images. */
+  async updateProfile(user: AuthUser, body: Record<string, unknown>, files: { avatar?: UploadedImage[]; cover?: UploadedImage[] }) {
+    const org = await this.mine(user);
+    const parsed = organizerProfileSchema.safeParse({ name: body.name, bio: body.bio ?? '', city: body.city });
+    if (!parsed.success) {
+      throw new BadRequestException({ message: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`), errorCode: 'VALIDATION' });
+    }
+    const avatarUrl = files.avatar?.[0] ? await this.uploads.saveImage(files.avatar[0], 'avatar') : undefined;
+    const coverUrl = files.cover?.[0] ? await this.uploads.saveImage(files.cover[0], 'cover') : undefined;
+    const [row] = await this.db
+      .update(organizers)
+      .set({ ...parsed.data, ...(avatarUrl ? { avatarUrl } : {}), ...(coverUrl ? { coverUrl } : {}) })
+      .where(eq(organizers.id, org.id))
+      .returning();
+    return toOrganizer(row);
+  }
   async publish(user: AuthUser, eventId: string) {
     const org = await this.mine(user);
     if (org.status !== 'approved') throw new ForbiddenException({ message: 'Your organizer account is waiting for approval', errorCode: 'ORGANIZER_NOT_APPROVED' });

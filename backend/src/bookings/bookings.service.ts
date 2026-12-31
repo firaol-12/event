@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { HOLD_MINUTES, type BookingInput, type BookingView, type CheckoutResult, type PaymentProvider } from '@eventsphere/shared';
 import { InjectEnv } from '../config/env.module.js';
 import type { Env } from '../config/env.js';
@@ -244,6 +244,38 @@ export class BookingsService {
     return this.getForUser(user, id);
   }
 
+  /**
+   * Called when the organizer cancels an event: every held or confirmed booking is cancelled,
+   * paid ones are refunded and ticket holders get an email. Returns how many were cancelled.
+   */
+  async cancelAllForEvent(eventId: string, eventTitle: string) {
+    const open = await this.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(bookings)
+        .where(and(eq(bookings.eventId, eventId), inArray(bookings.status, ['held', 'confirmed'])))
+        .for('update');
+      if (rows.length) {
+        await tx
+          .update(bookings)
+          .set({ status: 'cancelled', cancelledAt: new Date() })
+          .where(inArray(bookings.id, rows.map((r) => r.id)));
+      }
+      return rows;
+    });
+    let refunded = 0;
+    for (const b of open) {
+      if (b.status !== 'confirmed') continue;
+      if (b.amount > 0 && (await this.refund(b)) === 'refunded') refunded++;
+      const [u] = await this.db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, b.userId));
+      if (u) {
+        await this.mail
+          .eventCancelled(u, { eventTitle, refund: b.amount > 0, ticketsUrl: `${this.env.FRONTEND_URL}/tickets` })
+          .catch((err: Error) => this.log.error(`Cancellation email for ${b.id} failed: ${err.message}`));
+      }
+    }
+    return { cancelled: open.length, refunded };
+  }
   /** Releases seats of holds that ran out. One statement, so it is atomic. */
   async expireHolds(): Promise<number> {
     const res = await this.db.execute<{ n: number }>(sql`

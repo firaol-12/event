@@ -123,3 +123,9 @@ export const deleteAccountSchema = z.object({
   currentPassword: z.string().max(128).optional(),
 });
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+export const organizerProfileSchema = z.object({
+  name: z.string().trim().min(2, "Enter the organizer name").max(120),
+  bio: z.string().trim().max(600, "Keep the bio under 600 characters"),
+  city: z.string().trim().min(2, "Enter the city").max(60),
+});
+export type OrganizerProfileInput = z.infer<typeof organizerProfileSchema>;

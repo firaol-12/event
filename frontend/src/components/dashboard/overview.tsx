@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { CalendarCheck, Clock, Coins, Plus, ScanLine, Ticket } from "lucide-react";
+import { CalendarCheck, Clock, Coins, Pencil, Plus, ScanLine, Ticket, XCircle } from "lucide-react";
 import type { OrganizerEventRow, OrganizerOverview } from "@eventsphere/shared";
 import { Button, LinkButton } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
@@ -22,6 +22,9 @@ export function DashboardOverview() {
   const { user } = useSession();
   const [data, setData] = useState<OrganizerOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   // Every number here is computed by the API from this organizer's own bookings
   const load = useCallback(
@@ -45,6 +48,20 @@ export function DashboardOverview() {
     }
   }
 
+  async function cancelEvent(id: string) {
+    setError(null);
+    setCancelling(true);
+    try {
+      const r = await api<{ cancelled: number; refunded: number }>(`/organizer/events/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+      setNotice(`Event cancelled. ${r.cancelled} booking${r.cancelled === 1 ? "" : "s"} cancelled, ${r.refunded} refunded, and ticket holders were emailed.`);
+      setConfirmCancel(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Could not cancel the event");
+    } finally {
+      setCancelling(false);
+    }
+  }
   if (!data) {
     return error ? (
       <p className="rounded-3xl bg-accent/10 p-6 text-sm text-accent" role="alert">{error}</p>
@@ -90,6 +107,7 @@ export function DashboardOverview() {
         </p>
       )}
       {error && <p className="rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{error}</p>}
+      {notice && <p className="rounded-2xl bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400" role="status">{notice}</p>}
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {cards.map((s, i) => (
@@ -138,14 +156,15 @@ export function DashboardOverview() {
       <section className="overflow-hidden rounded-3xl bg-surface shadow-sm">
         <h2 className="p-6 pb-2 font-bold">Your events</h2>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="text-left text-xs text-muted">
-              <tr><th className="px-6 py-3 font-medium">Event</th><th className="font-medium">Date</th><th className="font-medium">Price</th><th className="font-medium">Sales</th><th className="pr-6 font-medium">Status</th></tr>
+              <tr><th className="px-6 py-3 font-medium">Event</th><th className="font-medium">Date</th><th className="font-medium">Price</th><th className="font-medium">Sales</th><th className="font-medium">Status</th><th className="pr-6 text-right font-medium">Actions</th></tr>
             </thead>
             <tbody>
               {events.map((e) => {
                 const pct = e.capacity ? (e.sold / e.capacity) * 100 : 0;
                 const badge = statusBadge[e.status];
+                const open = (e.status === "draft" || e.status === "published") && new Date(e.startsAt) > new Date();
                 return (
                   <tr key={e.id} className="border-t border-line">
                     <td className="px-6 py-3">
@@ -162,17 +181,35 @@ export function DashboardOverview() {
                         <span className="text-xs text-muted">{e.sold} / {e.capacity}</span>
                       </div>
                     </td>
-                    <td className="pr-6">
+                    <td>
                       <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", badge.cls)}>{badge.label}</span>
                       {e.status === "draft" && organizer.status === "approved" && (
                         <Button size="sm" variant="outline" className="ml-2" onClick={() => publish(e.id)}>Publish</Button>
                       )}
                     </td>
+                    <td className="pr-6 text-right">
+                      {open && confirmCancel === e.id ? (
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span className="text-xs text-muted">Cancel and refund {e.sold} sold?</span>
+                          <Button size="sm" variant="accent" disabled={cancelling} onClick={() => cancelEvent(e.id)}>Yes</Button>
+                          <Button size="sm" variant="outline" onClick={() => setConfirmCancel(null)}>No</Button>
+                        </span>
+                      ) : open ? (
+                        <span className="inline-flex gap-1">
+                          <Link href={`/dashboard/events/${encodeURIComponent(e.id)}/edit`} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-fg" aria-label={`Edit ${e.title}`} title="Edit">
+                            <Pencil className="size-4" />
+                          </Link>
+                          <button onClick={() => setConfirmCancel(e.id)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-accent/10 hover:text-accent" aria-label={`Cancel ${e.title}`} title="Cancel event">
+                            <XCircle className="size-4" />
+                          </button>
+                        </span>
+                      ) : null}
+                    </td>
                   </tr>
                 );
               })}
               {events.length === 0 && (
-                <tr className="border-t border-line"><td colSpan={5} className="px-6 py-6 text-muted">No events yet. Create your first one.</td></tr>
+                <tr className="border-t border-line"><td colSpan={6} className="px-6 py-6 text-muted">No events yet. Create your first one.</td></tr>
               )}
             </tbody>
           </table>
