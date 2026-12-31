@@ -7,6 +7,8 @@ export interface Mail {
   subject: string;
   html: string;
   text: string;
+  /** Files attached to the email, e.g. the QR ticket as a PNG */
+  attachments?: { name: string; content: Buffer }[];
 }
 
 const escape = (s: string) =>
@@ -25,7 +27,8 @@ export class MailService {
 
   async send(mail: Mail): Promise<void> {
     if (!this.env.BREVO_API_KEY) {
-      this.log.log(`[mail disabled] to=${mail.to.email} subject="${mail.subject}"\n${mail.text}`);
+      const files = mail.attachments?.length ? `\n[attachments: ${mail.attachments.map((a) => a.name).join(', ')}]` : '';
+      this.log.log(`[mail disabled] to=${mail.to.email} subject="${mail.subject}"\n${mail.text}${files}`);
       return;
     }
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -37,6 +40,7 @@ export class MailService {
         subject: mail.subject,
         htmlContent: mail.html,
         textContent: mail.text,
+        ...(mail.attachments?.length ? { attachment: mail.attachments.map((a) => ({ name: a.name, content: a.content.toString('base64') })) } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -97,12 +101,22 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p><b>${escape(e.eventTitle)}</b> starts ${escape(e.when)} at ${escape(e.venue)}.</p><p><a href="${escape(e.ticketsUrl)}">Open your QR ticket</a></p>`,
     });
   }
-  bookingConfirmed(to: { email: string; name: string }, b: { eventTitle: string; quantity: number; ticketsUrl: string }) {
+  /**
+   * The ticket email. The QR code goes in as a PNG attachment: Gmail and Outlook block
+   * inline data: images, and an attachment also works offline at the door.
+   */
+  bookingConfirmed(
+    to: { email: string; name: string },
+    b: { eventTitle: string; quantity: number; ticketsUrl: string; when: string; venue: string; qrToken: string; qrPng: Buffer },
+  ) {
+    const n = `${b.quantity} ticket${b.quantity > 1 ? 's' : ''}`;
     return this.send({
       to,
       subject: `Your tickets for ${b.eventTitle}`,
-      text: `Hi ${to.name},\n\nYou're going to ${b.eventTitle} (${b.quantity} ticket${b.quantity > 1 ? 's' : ''}).\nYour QR ticket: ${b.ticketsUrl}`,
-      html: `<p>Hi ${escape(to.name)},</p><p>You're going to <b>${escape(b.eventTitle)}</b> (${b.quantity} ticket${b.quantity > 1 ? 's' : ''}).</p><p><a href="${escape(b.ticketsUrl)}">Open your QR ticket</a></p>`,
+      text: `Hi ${to.name},\n\nYou're going to ${b.eventTitle} (${n}).\nWhen: ${b.when}\nWhere: ${b.venue}\n\nYour QR ticket is attached (ticket-qr.png). Show it at the entrance; it admits ${n}.\nTicket code: ${b.qrToken}\nOr open it online: ${b.ticketsUrl}`,
+      html: `<p>Hi ${escape(to.name)},</p><p>You're going to <b>${escape(b.eventTitle)}</b> (${n}).</p><p><b>When:</b> ${escape(b.when)}<br><b>Where:</b> ${escape(b.venue)}</p><p>Your QR ticket is attached as <b>ticket-qr.png</b>. Show it at the entrance; it admits ${n}.</p><p>Ticket code: <code>${escape(b.qrToken)}</code></p><p><a href="${escape(b.ticketsUrl)}">Open your ticket online</a></p>`,
+      attachments: [{ name: 'ticket-qr.png', content: b.qrPng }],
     });
   }
+
 }

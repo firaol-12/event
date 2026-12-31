@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InMemoryDisk } from '@nestjs/storage';
+import { InMemoryDisk, S3Disk } from '@nestjs/storage';
 import type { Env } from '../config/env.js';
 import { loadEnv } from '../config/env.js';
 import { storageOptions } from '../config/storage.config.js';
@@ -32,6 +32,6 @@ describe('UploadsService', () => {
       AWS_ACCESS_KEY_ID: 'id',
       AWS_SECRET_ACCESS_KEY: 'secret',
     });
-    expect(storageOptions(env).disks.media.constructor.name).toBe('S3Disk');
+    expect(storageOptions(env).disks?.media).toBeInstanceOf(S3Disk);
   });
 });

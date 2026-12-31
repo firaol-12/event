@@ -6,6 +6,7 @@ import { InjectEnv } from '../config/env.module.js';
 import type { Env } from '../config/env.js';
 import type { Database, Tx } from '../db/database.js';
 import { bookings, events, organizers, tickets, users } from '../db/schema.js';
+import QRCode from 'qrcode';
 import { randomToken } from '../common/crypto.js';
 import type { AuthUser } from '../common/auth.decorators.js';
 import { MailService } from '../mail/mail.service.js';
@@ -213,9 +214,10 @@ export class BookingsService {
   private async sendConfirmation(b: BookingRow) {
     try {
       const [row] = await this.db
-        .select({ email: users.email, name: users.name, title: events.title })
+        .select({ email: users.email, name: users.name, title: events.title, startsAt: events.startsAt, venue: events.venue, city: events.city, qrToken: tickets.qrToken })
         .from(users)
         .innerJoin(events, eq(events.id, b.eventId))
+        .innerJoin(tickets, eq(tickets.bookingId, b.id))
         .where(eq(users.id, b.userId));
       if (row) {
         await this.notifications.notify(b.userId, {
@@ -224,9 +226,19 @@ export class BookingsService {
           body: `${b.quantity} ticket${b.quantity > 1 ? 's' : ''}. Show the QR code at the entrance.`,
           link: `/tickets?new=${b.id}`,
         });
+        // Same value as the QR on the tickets page, so the organizer's scanner reads either
+        const qrPng = await QRCode.toBuffer(row.qrToken, { type: 'png', width: 480, margin: 2, errorCorrectionLevel: 'M' });
         await this.mail.bookingConfirmed(
           { email: row.email, name: row.name },
-          { eventTitle: row.title, quantity: b.quantity, ticketsUrl: `${this.env.FRONTEND_URL}/tickets?new=${b.id}` },
+          {
+            eventTitle: row.title,
+            quantity: b.quantity,
+            ticketsUrl: `${this.env.FRONTEND_URL}/tickets?new=${b.id}`,
+            when: new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Addis_Ababa' }).format(row.startsAt),
+            venue: `${row.venue}, ${row.city}`,
+            qrToken: row.qrToken,
+            qrPng,
+          },
         );
       }
     } catch (err) {

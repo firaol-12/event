@@ -6,7 +6,6 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import Stripe from 'stripe';
 import request from 'supertest';
-import { BookingsService } from '../src/bookings/bookings.service.js';
 import type { App } from 'supertest/types.js';
 
 const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://eventsphere@127.0.0.1:5433/eventsphere_test';
@@ -26,6 +25,7 @@ const { loadEnv } = await import('../src/config/env.js');
 const { TurnstileService } = await import('../src/auth/turnstile.service.js');
 const { GoogleService } = await import('../src/auth/google.service.js');
 const { BookingsService } = await import('../src/bookings/bookings.service.js');
+const { MailService } = await import('../src/mail/mail.service.js');
 const { seed } = await import('../src/db/seed-runner.js');
 const schema = await import('../src/db/schema.js');
 
@@ -429,6 +429,22 @@ describe('notifications', () => {
     await org.post('/notifications/read').expect(204);
     expect((await org.get('/notifications')).body.unread).toBe(0);
     await request(server).get('/notifications').expect(401);
+  });
+});
+
+describe('ticket email', () => {
+  it('attaches a QR code of the same ticket code the tickets page shows', async () => {
+    const mail = app.get(MailService);
+    const spy = vi.spyOn(mail, 'bookingConfirmed');
+    const { agent } = await newUser();
+    const hold = await agent.post('/bookings').send({ eventId: 'devfest-addis', quantity: 1 }).expect(201);
+    await agent.post(`/bookings/${hold.body.id}/checkout`).send({}).expect(200);
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+    const view = (await agent.get(`/bookings/${hold.body.id}`)).body;
+    const sent = spy.mock.calls.at(-1)![1];
+    expect(sent.qrToken).toBe(view.ticket.qrToken);
+    expect(sent.qrPng.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    spy.mockRestore();
   });
 });
 
