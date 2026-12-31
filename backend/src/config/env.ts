@@ -18,6 +18,16 @@ export const envSchema = z
     API_PUBLIC_URL: z.url().default('http://localhost:4000'),
     SESSION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     UPLOAD_DIR: z.string().default('uploads'),
+    /** Where uploaded images go: a local folder (development) or an S3-compatible bucket such as Cloudflare R2. */
+    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    /** R2: https://<account id>.r2.cloudflarestorage.com. Empty for AWS S3. */
+    S3_ENDPOINT: z.url().optional(),
+    S3_REGION: z.string().default('auto'),
+    S3_BUCKET: z.string().optional(),
+    /** Public address of the bucket (R2 public domain or a CDN), e.g. https://media.example.com */
+    S3_PUBLIC_URL: z.url().optional(),
+    AWS_ACCESS_KEY_ID: z.string().optional(),
+    AWS_SECRET_ACCESS_KEY: z.string().optional(),
 
     TURNSTILE_SECRET_KEY: z.string().optional(),
 
@@ -46,6 +56,11 @@ export const envSchema = z
     TURNSTILE_SECRET_KEY: env.TURNSTILE_SECRET_KEY || (env.NODE_ENV === 'production' ? '' : TURNSTILE_TEST_SECRET),
   }))
   .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const key of ['S3_BUCKET', 'S3_PUBLIC_URL', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'] as const) {
+        if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'Required when STORAGE_DRIVER=s3' });
+      }
+    }
     if (!env.isProd) return;
     if (!env.TURNSTILE_SECRET_KEY) ctx.addIssue({ code: 'custom', path: ['TURNSTILE_SECRET_KEY'], message: 'Required in production' });
     if (env.TURNSTILE_SECRET_KEY === TURNSTILE_TEST_SECRET)

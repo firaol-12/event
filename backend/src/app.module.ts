@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { ScheduleModule } from '@nestjs/schedule';
+import { StorageModule } from '@nestjs/storage';
+import { storageOptions } from './config/storage.config.js';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { ENV, EnvModule } from './config/env.module.js';
@@ -26,6 +28,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
       useFactory: (env: Env) => ({ drizzle, connection: env.DATABASE_URL }),
     }),
     ScheduleModule.forRoot(),
+    StorageModule.forRootAsync({ inject: [ENV], useFactory: storageOptions }),
     // The e2e suite signs up dozens of accounts in seconds; limits are covered in production config
     ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }], skipIf: () => process.env.NODE_ENV === 'test' }),
     AuthModule,
