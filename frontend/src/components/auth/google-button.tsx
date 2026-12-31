@@ -35,7 +35,7 @@ export function GoogleButton({
         if (onBeforeGo && !onBeforeGo()) e.preventDefault();
       }}
       className={cn(
-        "flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-surface text-sm font-semibold transition hover:border-fg/40",
+        "flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-line bg-surface text-sm font-semibold transition hover:border-fg/40",
         className,
       )}
     >
@@ -52,7 +52,7 @@ export function GoogleButton({
 
 export function OrDivider({ label = "or" }: { label?: string }) {
   return (
-    <div className="my-6 flex items-center gap-3 text-xs text-muted" aria-hidden>
+    <div className="my-4 flex items-center gap-3 text-xs text-muted" aria-hidden>
       <span className="h-px flex-1 bg-line" /> {label} <span className="h-px flex-1 bg-line" />
     </div>
   );

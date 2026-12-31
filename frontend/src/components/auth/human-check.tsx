@@ -9,14 +9,15 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000
 export function HumanCheck({ onToken }: { onToken: (token: string) => void }) {
   const { resolvedTheme } = useTheme();
   return (
-    <div className="min-h-[65px]">
+    <div>
       <Turnstile
         key={resolvedTheme}
         siteKey={SITE_KEY}
         onSuccess={onToken}
         onExpire={() => onToken("")}
         onError={() => onToken("")}
-        options={{ theme: resolvedTheme === "dark" ? "dark" : "light", size: "flexible" }}
+        // Only takes space when Cloudflare actually needs the visitor to click
+        options={{ theme: resolvedTheme === "dark" ? "dark" : "light", size: "flexible", appearance: "interaction-only" }}
       />
     </div>
   );

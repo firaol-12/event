@@ -54,7 +54,7 @@ export function RegisterForm() {
 
   return (
     <>
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1" role="radiogroup" aria-label="Account type">
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1" role="radiogroup" aria-label="Account type">
         {([
           ["customer", User, "I want to attend"],
           ["organizer", Building2, "I organize events"],
@@ -65,7 +65,7 @@ export function RegisterForm() {
             role="radio"
             aria-checked={type === id}
             onClick={() => setType(id)}
-            className={cn("relative flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold sm:text-sm", type === id ? "text-fg" : "text-muted")}
+            className={cn("relative flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold sm:text-sm", type === id ? "text-fg" : "text-muted")}
           >
             {type === id && <motion.span layoutId="acct-type" className="absolute inset-0 rounded-lg bg-surface shadow" />}
             <Icon className="relative size-4" /> <span className="relative">{label}</span>
@@ -73,24 +73,26 @@ export function RegisterForm() {
         ))}
       </div>
       {fromGoogle && <p className="mb-4 rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">{fromGoogle}</p>}
-      <form onSubmit={onSubmit} className="space-y-3" noValidate>
+      <form onSubmit={onSubmit} className="space-y-2.5" noValidate>
         <AnimatePresence initial={false}>
           {type === "organizer" && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
               <Field hideLabel label="Organization name" name="organizationName" placeholder="Organization name" error={errors.organizationName} value={orgName} onChange={(e) => setOrgName(e.target.value)} />
-              <p className="mt-1 px-1 text-xs text-muted">Our team reviews new organizers before they can publish events.</p>
+              <p className="mt-1 px-1 text-[11px] text-muted">An admin approves new organizers before they can publish.</p>
             </motion.div>
           )}
         </AnimatePresence>
-        <Field hideLabel label="Full name" name="name" autoComplete="name" placeholder="Full name" error={errors.name} />
-        <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
+        <div className="grid grid-cols-2 gap-2.5">
+          <Field hideLabel label="Full name" name="name" autoComplete="name" placeholder="Full name" error={errors.name} />
+          <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
+        </div>
         <PasswordField hideLabel label="Password" name="password" autoComplete="new-password" placeholder="Password (8+ characters)" error={errors.password} />
-        <div className="pt-1">
+        <div>
           <HumanCheck key={widget} onToken={setToken} />
           {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}
         </div>
         {errors.form && <p className="rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">{errors.form}</p>}
-        <Button type="submit" size="lg" className="w-full rounded-xl" disabled={loading}>
+        <Button type="submit" className="h-11 w-full rounded-xl" disabled={loading}>
           {loading ? "Creating account…" : "Create account"}
         </Button>
       </form>
@@ -107,7 +109,7 @@ export function RegisterForm() {
           return true;
         }}
       />
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-4 text-center text-sm text-muted">
         Already have an account? <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">Sign in</Link>
       </p>
     </>

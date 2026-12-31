@@ -1,60 +1,63 @@
 import Image from "next/image";
 import Link from "next/link";
-import { HERO_IMAGE } from "@/lib/data";
+import { ArrowLeft } from "lucide-react";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 /**
- * Two-panel sign-in layout: a brand panel (festival art under a purple wash, big headline)
- * and the form. Phones get a short banner above the form instead of the side panel.
+ * Compact two-panel layout for sign-in and registration, sized to fit one screen.
+ * No site navbar or footer here; a "Back to home" link and the theme switch replace them.
+ * Laptop: art panel beside the form. Phone and tablet: a short art banner above it.
  */
 export function AuthShell({
   title,
   subtitle,
   panelTitle,
   panelText,
+  image,
+  imageAlt,
   children,
 }: {
   title: string;
   subtitle: string;
   panelTitle: React.ReactNode;
   panelText: string;
+  image: string;
+  imageAlt: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-6xl px-3 pb-10 pt-24 sm:px-6 sm:pt-28">
-      <div className="grid gap-3 rounded-[2rem] bg-surface p-3 shadow-xl shadow-primary/5 sm:p-4 lg:grid-cols-[1fr_1.05fr] lg:gap-4">
-        <BrandPanel title={panelTitle} text={panelText} />
-        <div className="flex flex-col justify-center px-3 pb-6 pt-4 sm:px-8 sm:pb-10 lg:px-12 lg:py-10 xl:px-16">
-          <div className="mx-auto w-full max-w-md">
-            <Link href="/" className="mx-auto hidden w-fit lg:block" aria-label="EventSphere home">
-              <Image src="/brand/logo.png" alt="EventSphere" width={86} height={52} className="h-[52px] w-auto" />
-            </Link>
-            <h1 className="mt-2 text-center font-display text-4xl leading-tight sm:text-[2.6rem] lg:mt-4">{title}</h1>
-            <p className="mt-1 text-center text-sm text-muted">{subtitle}</p>
-            <div className="mt-8">{children}</div>
+    <div className="flex min-h-dvh flex-col px-3 py-3 sm:px-6 sm:py-5">
+      <div className="mx-auto flex w-full max-w-[920px] items-center justify-between">
+        <Link href="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-fg">
+          <ArrowLeft className="size-4" /> Back to home
+        </Link>
+        <ThemeToggle />
+      </div>
+
+      <div className="flex flex-1 items-center justify-center py-3">
+        <div className="grid w-full max-w-[920px] gap-3 rounded-[1.75rem] bg-surface p-2.5 shadow-xl shadow-primary/5 sm:p-3 lg:grid-cols-[0.95fr_1fr]">
+          <div className="relative h-20 overflow-hidden rounded-[1.25rem] bg-primary text-white sm:h-32 lg:h-auto lg:min-h-[520px]">
+            <Image src={image} alt={imageAlt} fill preload sizes="(max-width: 1024px) 100vw, 440px" className="object-cover object-[50%_45%] lg:object-bottom" />
+            {/* Brand purple from the top, fading so the characters show at the bottom */}
+            <div className="absolute inset-0 bg-gradient-to-r from-[#7c5cff]/90 via-[#7c5cff]/50 to-transparent lg:bg-gradient-to-b lg:from-[#7c5cff] lg:via-[#7c5cff]/70 lg:via-40% lg:to-transparent" />
+            <div className="absolute -right-12 -top-12 hidden size-44 rounded-full bg-[#f2725b]/35 blur-3xl lg:block" aria-hidden />
+            <div className="relative flex h-full items-center p-5 lg:block lg:h-auto lg:p-8">
+              <h2 className="max-w-[16rem] font-display text-xl leading-[1.1] sm:max-w-xs sm:text-2xl lg:max-w-sm lg:text-[2.1rem]">{panelTitle}</h2>
+              <p className="mt-3 hidden max-w-xs text-sm text-white/85 lg:block">{panelText}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center px-3 pb-4 pt-1 sm:px-8 lg:px-10 lg:py-6">
+            <div className="mx-auto w-full max-w-sm">
+              <Link href="/" className="mx-auto hidden w-fit sm:block" aria-label="EventSphere home">
+                <Image src="/brand/logo.png" alt="EventSphere" width={60} height={36} className="h-9 w-auto" />
+              </Link>
+              <h1 className="mt-1 text-center font-display text-[1.75rem] leading-tight sm:mt-2 sm:text-3xl">{title}</h1>
+              <p className="mt-0.5 text-center text-xs text-muted sm:text-sm">{subtitle}</p>
+              <div className="mt-5">{children}</div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function BrandPanel({ title, text }: { title: React.ReactNode; text: string }) {
-  return (
-    <div className="relative min-h-[230px] sm:min-h-[260px] overflow-hidden rounded-[1.5rem] bg-primary text-white lg:min-h-[640px]">
-      <Image
-        src={HERO_IMAGE}
-        alt=""
-        fill
-        sizes="(max-width: 1024px) 100vw, 560px"
-        className="object-cover object-[72%_85%] lg:object-[62%_100%]"
-      />
-      {/* Brand purple from the top, fading so the festival crowd shows at the bottom */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#7c5cff] via-[#7c5cff]/85 to-[#7c5cff]/0 lg:via-[#7c5cff]/75 lg:via-45%" />
-      <div className="absolute -right-16 -top-16 size-56 rounded-full bg-[#f2725b]/35 blur-3xl" aria-hidden />
-      <div className="relative p-6 sm:p-8 lg:p-10">
-        <Image src="/brand/logo.png" alt="" width={66} height={40} className="h-10 w-auto lg:hidden" />
-        <h2 className="mt-4 max-w-sm font-display text-3xl leading-[1.1] sm:text-4xl lg:mt-0 lg:text-[2.75rem]">{title}</h2>
-        <p className="mt-4 hidden max-w-xs text-sm text-white/85 sm:block">{text}</p>
       </div>
     </div>
   );
@@ -65,7 +68,7 @@ export function Underlined({ children }: { children: React.ReactNode }) {
   return (
     <span className="relative inline-block whitespace-nowrap text-[#ffd84d]">
       {children}
-      <svg viewBox="0 0 200 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full text-[#ffd84d]" aria-hidden>
+      <svg viewBox="0 0 200 12" preserveAspectRatio="none" className="absolute -bottom-1.5 left-0 h-2.5 w-full text-[#ffd84d]" aria-hidden>
         <path d="M2 9 C 50 2, 120 2, 198 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
       </svg>
     </span>

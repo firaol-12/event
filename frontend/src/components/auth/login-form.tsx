@@ -73,10 +73,10 @@ export function LoginForm() {
   return (
     <>
       {fromGoogle && <p className="mb-4 rounded-xl bg-accent/10 p-3 text-sm text-accent" role="alert">{fromGoogle}</p>}
-      <form onSubmit={onSubmit} className="space-y-3" noValidate>
+      <form onSubmit={onSubmit} className="space-y-2.5" noValidate>
         <Field hideLabel label="Email address" name="email" type="email" autoComplete="email" placeholder="Email address" error={errors.email} />
         <PasswordField hideLabel label="Password" name="password" autoComplete="current-password" placeholder="Password" error={errors.password} />
-        <div className="pt-1">
+        <div>
           <HumanCheck key={widget} onToken={setToken} />
           {errors.turnstileToken && <p className="text-xs text-accent">{errors.turnstileToken}</p>}
         </div>
@@ -90,26 +90,26 @@ export function LoginForm() {
             )}
           </p>
         )}
-        <Button type="submit" size="lg" className="w-full rounded-xl" disabled={loading}>
+        <Button type="submit" className="h-11 w-full rounded-xl" disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}
         </Button>
       </form>
       <OrDivider label="Or sign in with" />
       <GoogleButton label="Google" query={{ next: next ?? undefined }} />
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-4 text-center text-sm text-muted">
         Don&apos;t have an account? <Link href="/register" className="font-semibold text-primary underline-offset-4 hover:underline">Sign up</Link>
       </p>
       {demoLogin && (
-        <div className="mt-6 rounded-2xl border border-dashed border-line p-3">
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Try a demo account</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className="mt-4 rounded-2xl border border-dashed border-line p-2.5">
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Try a demo account</p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
             {demos.map((d) => (
               <button
                 key={d.role}
                 onClick={() => demo(d.role)}
-                className="flex flex-col items-center gap-1 rounded-xl bg-surface-2 p-2.5 text-xs font-semibold transition hover:bg-primary hover:text-primary-fg"
+                className="flex items-center justify-center gap-1.5 rounded-lg bg-surface-2 px-2 py-2 text-xs font-semibold transition hover:bg-primary hover:text-primary-fg"
               >
-                <d.icon className="size-4" /> {d.label}
+                <d.icon className="size-3.5" /> {d.label}
               </button>
             ))}
           </div>

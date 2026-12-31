@@ -12,7 +12,7 @@ type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & {
 
 const inputClass = (error?: string) =>
   cn(
-    "h-12 w-full rounded-xl border bg-surface-2 px-4 text-sm outline-none transition placeholder:text-muted focus:border-primary focus:bg-surface",
+    "h-11 w-full rounded-xl border bg-surface-2 px-4 text-sm outline-none transition placeholder:text-muted focus:border-primary focus:bg-surface",
     error ? "border-accent" : "border-transparent",
   );
 
@@ -46,7 +46,7 @@ export function PasswordField({ label, error, className, hideLabel, ...props }: 
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
-          className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted hover:text-fg"
+          className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted hover:text-fg"
           aria-label={show ? "Hide password" : "Show password"}
           aria-pressed={show}
         >

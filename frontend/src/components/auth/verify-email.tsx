@@ -2,7 +2,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Loader2, MailCheck, XCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Loader2, MailCheck, XCircle } from "lucide-react";
 import type { SessionUser } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
@@ -145,7 +146,10 @@ function safeVerifyLink(raw: string | null) {
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto mt-32 max-w-md px-4">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-8">
+      <Link href="/" className="mb-4 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+        <ArrowLeft className="size-4" /> Back to home
+      </Link>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="rounded-[2rem] bg-surface p-10 text-center shadow-sm">
         {children}
       </motion.div>

@@ -6,7 +6,10 @@ export default function NotFound() {
       <p className="text-7xl font-black text-primary">404</p>
       <h1 className="mt-4 text-2xl font-bold">This page left the venue</h1>
       <p className="mt-2 text-muted">The event or page you are looking for doesn&apos;t exist or has ended.</p>
-      <LinkButton href="/events" className="mt-8">Browse events</LinkButton>
+      <div className="mt-8 flex justify-center gap-3">
+        <LinkButton href="/" variant="outline">Back to home</LinkButton>
+        <LinkButton href="/events">Browse events</LinkButton>
+      </div>
     </div>
   );
 }
