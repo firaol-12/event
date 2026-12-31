@@ -15,5 +15,4 @@ export const AVATARS = {
 };
 
 // Hero background, served from /public
-export const HERO_IMAGE = "/hero/poster.jpg";
-export const HERO_IMAGE_WIDE = "/hero/poster-wide.jpg";
+export const HERO_IMAGE = "/hero/festival.jpg";

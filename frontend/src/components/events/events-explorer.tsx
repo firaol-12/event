@@ -2,8 +2,9 @@
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { LayoutGrid, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
+import { LayoutGrid, List, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
 import { EventPin, Masonry } from "./event-pin";
+import { EventRow } from "./event-row";
 import type { EventItem } from "@eventsphere/shared";
 import { CATEGORIES, CITIES } from "@/lib/data";
 import { filterEvents } from "@/lib/filter";
@@ -29,7 +30,7 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
     allAges: params.get("allAges") === "1",
     sort: params.get("sort") ?? "date",
   };
-  const view = params.get("view") === "map" ? "map" : "grid";
+  const view = params.get("view") === "map" ? "map" : params.get("view") === "grid" ? "grid" : "list";
   const results = useMemo(() => filterEvents(events, f), [events, params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function update(patch: Record<string, string | null>) {
@@ -96,12 +97,13 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
           </div>
           <div className="ml-auto flex rounded-full bg-surface-2 p-1" role="group" aria-label="View">
             {[
+              { id: "list", icon: List, label: "List" },
               { id: "grid", icon: LayoutGrid, label: "Grid" },
               { id: "map", icon: MapIcon, label: "Map" },
             ].map((v) => (
               <button
                 key={v.id}
-                onClick={() => update({ view: v.id === "map" ? "map" : null })}
+                onClick={() => update({ view: v.id === "list" ? null : v.id })}
                 aria-pressed={view === v.id}
                 className={cn("flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium", view === v.id ? "bg-surface shadow" : "text-muted")}
               >
@@ -135,6 +137,10 @@ export function EventsExplorer({ events }: { events: EventItem[] }) {
           </div>
         ) : view === "map" ? (
           <EventMap events={results} />
+        ) : view === "list" ? (
+          <div className="rounded-3xl bg-surface px-5 sm:px-8">
+            {results.map((e) => <EventRow key={e.id} event={e} />)}
+          </div>
         ) : (
           <Masonry>
             {results.map((e, i) => (
