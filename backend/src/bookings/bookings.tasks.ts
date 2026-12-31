@@ -22,6 +22,16 @@ export class BookingsTasks {
     }
   }
 
+  /** Every 15 minutes: reminders for events in the next 24 hours. */
+  @Interval(15 * 60_000)
+  async reminders() {
+    try {
+      const n = await this.bookings.sendReminders();
+      if (n) this.log.log(`Sent ${n} event reminder(s)`);
+    } catch (err) {
+      this.log.error(`Reminders failed: ${(err as Error).message}`);
+    }
+  }
   @Interval(10 * 60_000)
   async housekeeping() {
     try {

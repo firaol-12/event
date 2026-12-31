@@ -6,6 +6,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import Stripe from 'stripe';
 import request from 'supertest';
+import { BookingsService } from '../src/bookings/bookings.service.js';
 import type { App } from 'supertest/types.js';
 
 const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://eventsphere@127.0.0.1:5433/eventsphere_test';
@@ -428,6 +429,26 @@ describe('notifications', () => {
     await org.post('/notifications/read').expect(204);
     expect((await org.get('/notifications')).body.unread).toBe(0);
     await request(server).get('/notifications').expect(401);
+  });
+});
+
+describe('event reminders', () => {
+  it('reminds ticket holders once, about 24 hours before', async () => {
+    const { agent } = await newUser();
+    const me = (await agent.get('/auth/me')).body.user;
+    const [src] = await db.select().from(schema.events).where(eq(schema.events.id, 'devfest-addis'));
+    const soon = { ...src, id: 'e2e-soon', title: 'Soon Show', startsAt: new Date(Date.now() + 12 * 3_600_000), endsAt: new Date(Date.now() + 15 * 3_600_000), status: 'published' as const };
+    const later = { ...soon, id: 'e2e-later', title: 'Later Show', startsAt: new Date(Date.now() + 72 * 3_600_000), endsAt: new Date(Date.now() + 75 * 3_600_000) };
+    await db.insert(schema.events).values([soon, later]);
+    for (const eventId of [soon.id, later.id]) {
+      await db.insert(schema.bookings).values({ eventId, userId: me.id, quantity: 1, status: 'confirmed', holdExpiresAt: new Date(), provider: 'free', amount: 0, currency: 'ETB', confirmedAt: new Date() });
+    }
+    const bookings = app.get(BookingsService);
+    expect(await bookings.sendReminders()).toBeGreaterThanOrEqual(1);
+    await bookings.sendReminders();
+    const mine = (await agent.get('/notifications')).body.items.filter((n: { kind: string }) => n.kind === 'reminder');
+    expect(mine).toHaveLength(1);
+    expect(mine[0].title).toContain('Soon Show');
   });
 });
 

@@ -296,6 +296,35 @@ export class BookingsService {
     }
     return { cancelled: open.length, refunded };
   }
+  /**
+   * Emails and notifies ticket holders of events starting within the next 24 hours. Each
+   * booking is claimed with one UPDATE … RETURNING, so a reminder goes out once even if two
+   * API instances run this at the same time.
+   */
+  async sendReminders(): Promise<number> {
+    const due = await this.db.execute<{ id: string; user_id: string; quantity: number; title: string; starts_at: Date; venue: string; city: string; email: string; name: string }>(sql`
+      UPDATE bookings b SET reminder_sent_at = now()
+      FROM events e, users u
+      WHERE e.id = b.event_id AND u.id = b.user_id
+        AND b.status = 'confirmed' AND b.reminder_sent_at IS NULL
+        AND e.status = 'published' AND e.starts_at > now() AND e.starts_at <= now() + interval '24 hours'
+      RETURNING b.id, b.user_id, b.quantity, e.title, e.starts_at, e.venue, e.city, u.email, u.name
+    `);
+    const fmt = new Intl.DateTimeFormat('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Addis_Ababa' });
+    for (const r of due.rows) {
+      const when = fmt.format(new Date(r.starts_at));
+      await this.notifications.notify(r.user_id, {
+        kind: 'reminder',
+        title: `${r.title} starts ${when}`,
+        body: `${r.venue}, ${r.city}. Have your QR ticket ready.`,
+        link: `/tickets?new=${r.id}`,
+      });
+      await this.mail
+        .eventReminder({ email: r.email, name: r.name }, { eventTitle: r.title, when, venue: `${r.venue}, ${r.city}`, ticketsUrl: `${this.env.FRONTEND_URL}/tickets?new=${r.id}` })
+        .catch((err: Error) => this.log.error(`Reminder email for ${r.id} failed: ${err.message}`));
+    }
+    return due.rows.length;
+  }
   /** Releases seats of holds that ran out. One statement, so it is atomic. */
   async expireHolds(): Promise<number> {
     const res = await this.db.execute<{ n: number }>(sql`

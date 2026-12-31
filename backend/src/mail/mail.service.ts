@@ -89,6 +89,14 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p>The organizer cancelled <b>${escape(e.eventTitle)}</b>. ${escape(refund)}</p><p><a href="${escape(e.ticketsUrl)}">See your bookings</a></p>`,
     });
   }
+  eventReminder(to: { email: string; name: string }, e: { eventTitle: string; when: string; venue: string; ticketsUrl: string }) {
+    return this.send({
+      to,
+      subject: `Tomorrow: ${e.eventTitle}`,
+      text: `Hi ${to.name},\n\n${e.eventTitle} starts ${e.when} at ${e.venue}.\nHave your QR ticket ready at the entrance: ${e.ticketsUrl}`,
+      html: `<p>Hi ${escape(to.name)},</p><p><b>${escape(e.eventTitle)}</b> starts ${escape(e.when)} at ${escape(e.venue)}.</p><p><a href="${escape(e.ticketsUrl)}">Open your QR ticket</a></p>`,
+    });
+  }
   bookingConfirmed(to: { email: string; name: string }, b: { eventTitle: string; quantity: number; ticketsUrl: string }) {
     return this.send({
       to,

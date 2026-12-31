@@ -195,6 +195,8 @@ export const bookings = pgTable(
     createdAt: ts('created_at').notNull().defaultNow(),
     confirmedAt: ts('confirmed_at'),
     cancelledAt: ts('cancelled_at'),
+    /** Set when the 24-hour reminder went out, so it is sent once */
+    reminderSentAt: ts('reminder_sent_at'),
   },
   (t) => [
     index('bookings_user_idx').on(t.userId, t.createdAt),

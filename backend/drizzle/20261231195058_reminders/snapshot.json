@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8abf327b-0f7a-4efd-bdf7-ba509ec74a52",
+  "prevIds": [
+    "ebd7d16b-3036-4397-a9af-100d3d349b3b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "reminder_sent_at"
+      ],
+      "writes": [
+        "s|col|public.bookings.reminder_sent_at",
+        "n|col|public.bookings.reminder_sent_at",
+        "e|col|public.bookings.reminder_sent_at"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "reminder_sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
