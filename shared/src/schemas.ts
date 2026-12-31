@@ -59,9 +59,7 @@ export const eventFormSchema = z
   });
 export type EventFormInput = z.infer<typeof eventFormSchema>;
 
-export const checkoutSchema = z.object({
-  provider: z.enum(["stripe", "chapa"]).optional(),
-});
+export const checkoutSchema = z.object({});
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 export const checkInSchema = z.object({

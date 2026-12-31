@@ -50,7 +50,7 @@ export class MailService {
   verifyEmail(to: { email: string; name: string }, link: string) {
     return this.send({
       to,
-      subject: 'Confirm your EventSphere email',
+      subject: 'Confirm your Elite Events email',
       text: `Hi ${to.name},\n\nConfirm your email to activate your account:\n${link}\n\nThe link works for 24 hours.`,
       html: `<p>Hi ${escape(to.name)},</p><p>Confirm your email to activate your account:</p><p><a href="${escape(link)}">Confirm email</a></p><p>The link works for 24 hours.</p>`,
     });

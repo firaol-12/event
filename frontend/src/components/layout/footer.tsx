@@ -34,7 +34,7 @@ export function Footer() {
         ))}
       </div>
       <div className="border-t border-line py-5 text-center text-xs text-muted">
-        © 2027 EventSphere · Portfolio project
+        © 2027 Elite Events · Portfolio project
       </div>
     </footer>
   );

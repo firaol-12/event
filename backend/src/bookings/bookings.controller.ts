@@ -29,8 +29,14 @@ export class BookingsController {
 
   @HttpCode(200)
   @Post(':id/checkout')
-  checkout(@CurrentUser() user: AuthUser, @Param('id', { schema: id }) bookingId: string, @Body({ schema: checkoutSchema }) body: CheckoutInput) {
-    return this.bookings.checkout(user, bookingId, body.provider);
+  checkout(@CurrentUser() user: AuthUser, @Param('id', { schema: id }) bookingId: string, @Body({ schema: checkoutSchema }) _body: CheckoutInput) {
+    return this.bookings.checkout(user, bookingId);
+  }
+  /** Called when the buyer comes back from Stripe, so the booking confirms without waiting for the webhook. */
+  @HttpCode(200)
+  @Post(':id/sync')
+  sync(@CurrentUser() user: AuthUser, @Param('id', { schema: id }) bookingId: string, @Body('sessionId', { schema: z.string().max(255) }) sessionId: string) {
+    return this.bookings.syncStripe(user, bookingId, sessionId);
   }
 
   @HttpCode(200)

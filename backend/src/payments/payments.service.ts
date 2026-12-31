@@ -1,5 +1,4 @@
 import { Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import Stripe from 'stripe';
 import type { PaymentProvider } from '@eventsphere/shared';
 import { InjectEnv } from '../config/env.module.js';
@@ -17,19 +16,20 @@ export interface CheckoutRequest {
   customer: { email: string; name: string };
 }
 
-export interface ChapaVerification {
-  status: string;
+/** What Stripe reports for a Checkout Session, in whole currency units. */
+export interface StripePaid {
+  sessionId: string;
+  bookingId?: string;
+  paymentIntent?: string;
   amount: number;
   currency: string;
-  txRef: string;
 }
 
-type Paid = 'stripe' | 'chapa';
 type Mode = 'live' | 'test-checkout' | 'off';
 
 /**
- * Talks to Stripe and Chapa. Without keys, development uses a built-in test checkout page
- * that confirms through the same server-side path as a real webhook.
+ * Card payments through Stripe Checkout. Without STRIPE_SECRET_KEY, development uses a
+ * built-in test checkout page that confirms through the same server-side path as a webhook.
  */
 @Injectable()
 export class PaymentsService {
@@ -40,27 +40,22 @@ export class PaymentsService {
     if (env.STRIPE_SECRET_KEY) this.stripe = new Stripe(env.STRIPE_SECRET_KEY);
   }
 
-  mode(provider: Paid): Mode {
-    const live = provider === 'stripe' ? !!this.env.STRIPE_SECRET_KEY : !!this.env.CHAPA_SECRET_KEY;
-    if (live) return 'live';
+  mode(): Mode {
+    if (this.env.STRIPE_SECRET_KEY) return 'live';
     return this.env.isProd ? 'off' : 'test-checkout';
   }
 
-  async startCheckout(provider: Paid, req: CheckoutRequest): Promise<{ redirectUrl: string; paymentRef: string }> {
-    const mode = this.mode(provider);
+  async startCheckout(req: CheckoutRequest): Promise<{ redirectUrl: string; paymentRef: string }> {
+    const mode = this.mode();
     if (mode === 'off') {
-      throw new ServiceUnavailableException({ message: `${provider} is not available right now`, errorCode: 'PROVIDER_UNAVAILABLE' });
+      throw new ServiceUnavailableException({ message: 'Card payments are not available right now', errorCode: 'PROVIDER_UNAVAILABLE' });
     }
     if (mode === 'test-checkout') {
-      const paymentRef = `test_${shortId(16)}`;
       const url = new URL('/checkout/test', this.env.FRONTEND_URL);
-      url.search = new URLSearchParams({ booking: req.bookingId, provider }).toString();
-      return { redirectUrl: url.toString(), paymentRef };
+      url.searchParams.set('booking', req.bookingId);
+      return { redirectUrl: url.toString(), paymentRef: `test_${shortId(16)}` };
     }
-    return provider === 'stripe' ? this.stripeCheckout(req) : this.chapaCheckout(req);
-  }
 
-  private async stripeCheckout(req: CheckoutRequest) {
     const session = await this.stripe!.checkout.sessions.create({
       mode: 'payment',
       customer_email: req.customer.email,
@@ -72,45 +67,20 @@ export class PaymentsService {
           quantity: req.quantity,
           price_data: {
             currency: req.currency.toLowerCase(),
+            // ETB and USD are two-decimal currencies: Stripe wants the amount in cents / santim
             unit_amount: req.unitPrice * 100,
             product_data: { name: req.eventTitle },
           },
         },
       ],
-      success_url: `${this.env.FRONTEND_URL}/tickets?new=${req.bookingId}`,
+      // {CHECKOUT_SESSION_ID} is filled in by Stripe; the tickets page uses it to confirm right away
+      success_url: `${this.env.FRONTEND_URL}/tickets?new=${req.bookingId}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${this.env.FRONTEND_URL}/events/${encodeURIComponent(req.eventId)}/book`,
       // Stripe's minimum. A payment that lands after the 10-minute hold is handled in BookingsService.confirm()
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
     });
     if (!session.url) throw new ServiceUnavailableException({ message: 'Stripe did not return a checkout URL', errorCode: 'PROVIDER_ERROR' });
     return { redirectUrl: session.url, paymentRef: session.id };
-  }
-
-  private async chapaCheckout(req: CheckoutRequest) {
-    const txRef = `es-${shortId(16)}`;
-    const [first, ...rest] = req.customer.name.split(' ');
-    const res = await fetch('https://api.chapa.co/v1/transaction/initialize', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${this.env.CHAPA_SECRET_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        amount: String(req.amount),
-        currency: req.currency,
-        email: req.customer.email,
-        first_name: first,
-        last_name: rest.join(' ') || first,
-        tx_ref: txRef,
-        callback_url: `${this.env.API_PUBLIC_URL}/payments/chapa/callback`,
-        return_url: `${this.env.FRONTEND_URL}/tickets?new=${req.bookingId}`,
-        customization: { title: 'EventSphere', description: req.eventTitle.replace(/[^\w\s.-]/g, '').slice(0, 50) },
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    const body = (await res.json().catch(() => ({}))) as { status?: string; data?: { checkout_url?: string } };
-    if (!res.ok || body.status !== 'success' || !body.data?.checkout_url) {
-      this.log.error(`Chapa initialize failed with ${res.status}`);
-      throw new ServiceUnavailableException({ message: 'Chapa checkout could not start', errorCode: 'PROVIDER_ERROR' });
-    }
-    return { redirectUrl: body.data.checkout_url, paymentRef: txRef };
   }
 
   /** Parses and verifies a Stripe webhook. Throws 401 when the signature is wrong. */
@@ -124,33 +94,36 @@ export class PaymentsService {
     }
   }
 
-  /** Chapa signs the raw body with HMAC-SHA256 and sends it in one of two headers. */
-  checkChapaSignature(rawBody: Buffer | undefined, headers: Record<string, string | string[] | undefined>) {
-    if (!this.env.CHAPA_WEBHOOK_SECRET) return; // The verify API call below is the real check
-    const expected = createHmac('sha256', this.env.CHAPA_WEBHOOK_SECRET).update(rawBody ?? '').digest('hex');
-    const given = [headers['chapa-signature'], headers['x-chapa-signature']].flat().filter(Boolean) as string[];
-    const ok = given.some((g) => g.length === expected.length && timingSafeEqual(Buffer.from(g), Buffer.from(expected)));
-    if (!ok) throw new UnauthorizedException({ message: 'Bad signature', errorCode: 'BAD_SIGNATURE' });
+  static paidFromSession(s: Stripe.Checkout.Session): StripePaid | undefined {
+    if (s.payment_status !== 'paid') return undefined;
+    return {
+      sessionId: s.id,
+      bookingId: s.metadata?.bookingId ?? s.client_reference_id ?? undefined,
+      paymentIntent: typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id,
+      amount: (s.amount_total ?? 0) / 100,
+      currency: s.currency ?? '',
+    };
   }
 
-  /** Asks Chapa for the transaction. Never trust the webhook body or the redirect for the result. */
-  async verifyChapa(txRef: string): Promise<ChapaVerification | undefined> {
-    if (!this.env.CHAPA_SECRET_KEY || !/^[\w-]{1,64}$/.test(txRef)) return undefined;
-    const res = await fetch(`https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(txRef)}`, {
-      headers: { authorization: `Bearer ${this.env.CHAPA_SECRET_KEY}` },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) return undefined;
-    const body = (await res.json()) as { data?: { status: string; amount: number | string; currency: string; tx_ref: string } };
-    if (!body.data) return undefined;
-    return { status: body.data.status, amount: Number(body.data.amount), currency: body.data.currency, txRef: body.data.tx_ref };
+  /**
+   * Asks Stripe directly whether a Checkout Session was paid. Used when the buyer returns from
+   * Stripe, so bookings confirm even when webhooks can't reach this server (local development).
+   */
+  async retrievePaid(sessionId: string): Promise<StripePaid | undefined> {
+    if (!this.stripe || !/^cs_[\w]{10,200}$/.test(sessionId)) return undefined;
+    try {
+      return PaymentsService.paidFromSession(await this.stripe.checkout.sessions.retrieve(sessionId));
+    } catch (err) {
+      this.log.warn(`Could not retrieve Stripe session: ${(err as Error).message}`);
+      return undefined;
+    }
   }
 
   /** Returns the refund status to store on the booking. */
   async refund(provider: PaymentProvider, ref: { paymentRef: string | null; paymentIntent: string | null }) {
     if (provider === 'free') return 'none' as const;
     if (ref.paymentRef?.startsWith('test_')) return 'refunded' as const;
-    if (provider === 'stripe' && this.stripe && ref.paymentIntent) {
+    if (this.stripe && ref.paymentIntent) {
       try {
         await this.stripe.refunds.create({ payment_intent: ref.paymentIntent });
         return 'refunded' as const;
@@ -159,8 +132,7 @@ export class PaymentsService {
         return 'pending' as const;
       }
     }
-    // Chapa refunds are handled by the support team from the Chapa dashboard
-    this.log.warn(`Manual refund needed for ${provider} payment ${ref.paymentRef}`);
-    return 'manual' as const;
+    this.log.warn(`Refund needed for payment ${ref.paymentRef}, but Stripe is not configured`);
+    return 'pending' as const;
   }
 }

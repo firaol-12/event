@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, CalendarDays, CreditCard, Loader2, MapPin, Minus, Plus, ShieldCheck, Timer } from "lucide-react";
-import { MAX_TICKETS_PER_BOOKING, bookingSchema, type BookingView, type CheckoutResult, type EventItem, type PaymentProvider } from "@eventsphere/shared";
+import { MAX_TICKETS_PER_BOOKING, bookingSchema, type BookingView, type CheckoutResult, type EventItem } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
 import { TicketFrame } from "@/components/ui/ticket-frame";
 import { api, ApiRequestError } from "@/lib/api";
@@ -19,7 +19,6 @@ export function BookingFlow({ event }: { event: EventItem }) {
   const [qty, setQty] = useState(1);
   const [step, setStep] = useState<Step>("quantity");
   const [booking, setBooking] = useState<BookingView | null>(null);
-  const [provider, setProvider] = useState<Exclude<PaymentProvider, "free">>(event.currency === "ETB" ? "chapa" : "stripe");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const free = event.price === 0;
@@ -48,14 +47,14 @@ export function BookingFlow({ event }: { event: EventItem }) {
     }
   }
 
-  // Free: confirmed at once. Paid: we go to the provider's checkout, and the provider's webhook
-  // to our server confirms the booking. This page never marks anything as paid.
+  // Free: confirmed at once. Paid: we go to Stripe Checkout, and Stripe (webhook or return sync)
+  // confirms the booking on the server. This page never marks anything as paid.
   async function pay() {
     if (!booking) return;
     setError(null);
     setBusy(true);
     try {
-      const res = await api<CheckoutResult>(`/bookings/${booking.id}/checkout`, { method: "POST", json: free ? {} : { provider } });
+      const res = await api<CheckoutResult>(`/bookings/${booking.id}/checkout`, { method: "POST", json: {} });
       if (res.redirectUrl) {
         setStep("redirecting");
         window.location.assign(res.redirectUrl);
@@ -122,19 +121,18 @@ export function BookingFlow({ event }: { event: EventItem }) {
                   </>
                 ) : (
                   <>
-                    <h1 className="mt-6 font-display text-3xl">Choose how to pay</h1>
-                    <p className="mt-1 text-sm text-muted">Test mode. No real money is charged.</p>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment provider">
-                      <ProviderCard id="chapa" selected={provider === "chapa"} onSelect={() => setProvider("chapa")} title="Chapa" text="telebirr, CBE Birr, M-Pesa and local cards" color="bg-[#7dc400]" />
-                      <ProviderCard id="stripe" selected={provider === "stripe"} onSelect={() => setProvider("stripe")} title="Stripe" text="Visa, Mastercard and international cards" color="bg-[#635bff]" />
+                    <h1 className="mt-6 font-display text-3xl">Pay by card</h1>
+                    <p className="mt-1 text-sm text-muted">You will finish on Stripe&apos;s secure checkout page.</p>
+                    <div className="mt-5">
+                      <ProviderCard title="Stripe" text="Visa, Mastercard, American Express and other cards" color="bg-[#635bff]" />
                     </div>
                   </>
                 )}
                 <Button onClick={pay} size="lg" variant="accent" className="mt-8 w-full" disabled={busy}>
-                  {free ? "Confirm booking" : <><CreditCard className="size-4" /> Pay {formatPrice(total, event.currency)} with {provider === "chapa" ? "Chapa" : "Stripe"}</>}
+                  {free ? "Confirm booking" : <><CreditCard className="size-4" /> Pay {formatPrice(total, event.currency)} with Stripe</>}
                 </Button>
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
-                  <ShieldCheck className="size-3.5" /> Your booking is confirmed only after the payment provider notifies our server.
+                  <ShieldCheck className="size-3.5" /> Your booking is confirmed only after Stripe confirms the payment.
                 </p>
               </motion.div>
             )}
@@ -142,7 +140,7 @@ export function BookingFlow({ event }: { event: EventItem }) {
             {step === "redirecting" && (
               <motion.div key="r" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid place-items-center py-20 text-center">
                 <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="mt-4 font-semibold">Redirecting to {provider === "chapa" ? "Chapa" : "Stripe"} checkout…</p>
+                <p className="mt-4 font-semibold">Redirecting to Stripe checkout…</p>
                 <p className="mt-1 text-sm text-muted">Waiting for payment confirmation</p>
               </motion.div>
             )}
@@ -191,31 +189,21 @@ function Stepper({ step, free }: { step: Step; free: boolean }) {
   );
 }
 
-function ProviderCard({ id, selected, onSelect, title, text, color }: { id: string; selected: boolean; onSelect: () => void; title: string; text: string; color: string }) {
+function ProviderCard({ title, text, color }: { title: string; text: string; color: string }) {
   return (
     // Small horizontal ticket: logo stub on the left, notches where the tear line is
-    <button
-      role="radio"
-      aria-checked={selected}
-      id={`pay-${id}`}
-      onClick={onSelect}
-      className={cn(
-        "flex items-stretch rounded-2xl border-2 text-left transition ticket-h [--cut:68px] [--r:9px]",
-        selected ? "border-primary bg-primary/5" : "border-line bg-surface hover:border-fg/30",
-      )}
-    >
+    <div className="flex items-stretch rounded-2xl border-2 border-primary bg-primary/5 text-left ticket-h [--cut:68px] [--r:9px]">
       <span className="grid w-[66px] shrink-0 place-items-center">
         <span className={cn("grid size-10 place-items-center rounded-xl text-sm font-black text-white", color)}>{title[0]}</span>
       </span>
       <span className="my-3 border-l-2 border-dashed border-line" aria-hidden />
       <span className="p-4">
-        <span className="block font-semibold">{title} <span className="ml-1 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">TEST</span></span>
+        <span className="block font-semibold">{title}</span>
         <span className="text-xs text-muted">{text}</span>
       </span>
-    </button>
+    </div>
   );
 }
-
 function HoldTimer({ booking, onExpire }: { booking: BookingView; onExpire: () => void }) {
   const end = new Date(booking.holdExpiresAt).getTime();
   const [now, setNow] = useState(() => Date.now());

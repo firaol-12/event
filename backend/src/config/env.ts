@@ -22,13 +22,11 @@ export const envSchema = z
     TURNSTILE_SECRET_KEY: z.string().optional(),
 
     BREVO_API_KEY: z.string().optional(),
-    MAIL_FROM_EMAIL: z.email().default('no-reply@eventsphere.dev'),
-    MAIL_FROM_NAME: z.string().default('EventSphere'),
+    MAIL_FROM_EMAIL: z.email().default('no-reply@elite-events.dev'),
+    MAIL_FROM_NAME: z.string().default('Elite Events'),
 
     STRIPE_SECRET_KEY: z.string().startsWith('sk_').optional(),
     STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
-    CHAPA_SECRET_KEY: z.string().optional(),
-    CHAPA_WEBHOOK_SECRET: z.string().optional(),
 
     /** Google sign-in (OAuth client of type "Web application"). Both empty = the Google button explains it's not set up. */
     GOOGLE_CLIENT_ID: z.string().optional(),

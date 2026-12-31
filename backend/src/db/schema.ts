@@ -22,7 +22,7 @@ export const eventStatusEnum = pgEnum('event_status', ['draft', 'published', 'ca
 export const categoryEnum = pgEnum('event_category', ['music', 'tech', 'food', 'art', 'sports', 'business', 'culture', 'nightlife']);
 export const currencyEnum = pgEnum('currency', ['ETB', 'USD']);
 export const bookingStatusEnum = pgEnum('booking_status', ['held', 'confirmed', 'cancelled', 'expired']);
-export const providerEnum = pgEnum('payment_provider', ['stripe', 'chapa', 'free']);
+export const providerEnum = pgEnum('payment_provider', ['stripe', 'free']);
 export const refundStatusEnum = pgEnum('refund_status', ['none', 'pending', 'refunded', 'manual']);
 export const mediaTypeEnum = pgEnum('media_type', ['image']);
 
@@ -180,7 +180,7 @@ export const bookings = pgTable(
     /** Total in whole currency units, fixed when the hold is created */
     amount: integer().notNull(),
     currency: currencyEnum().notNull(),
-    /** Stripe Checkout Session id or Chapa tx_ref */
+    /** Stripe Checkout Session id (or test_... for the development checkout) */
     paymentRef: text('payment_ref'),
     /** Stripe PaymentIntent id, used for refunds */
     paymentIntent: text('payment_intent'),

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts (and on first run creates) a private PostgreSQL cluster for EventSphere on port 5433.
+# Starts (and on first run creates) a private PostgreSQL cluster for Elite Events on port 5433.
 # Optional: any PostgreSQL 14+ works, just point DATABASE_URL at it.
 set -euo pipefail
 BIN=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)

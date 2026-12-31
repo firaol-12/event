@@ -32,5 +32,5 @@ if (import.meta.main) {
   configureApp(app, env);
   app.enableShutdownHooks();
   await app.listen(env.PORT);
-  console.log(`EventSphere API on http://localhost:${env.PORT}`);
+  console.log(`Elite Events API on http://localhost:${env.PORT}`);
 }

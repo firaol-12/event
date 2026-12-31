@@ -38,7 +38,7 @@ export async function seed(db: Database, log = console.log) {
     .values(
       data.crowdUsers.map((name) => ({
         name,
-        email: `${name.toLowerCase().replace(/\s+/g, '.')}@crowd.eventsphere.dev`,
+        email: `${name.toLowerCase().replace(/\s+/g, '.')}@crowd.elite-events.dev`,
         passwordHash: crowdHash,
         emailVerifiedAt: new Date(),
       })),
@@ -119,7 +119,7 @@ export async function seed(db: Database, log = console.log) {
         quantity,
         status: 'confirmed',
         holdExpiresAt: new Date(createdAt.getTime() + 10 * 60_000),
-        provider: e.price === 0 ? 'free' : e.currency === 'ETB' ? 'chapa' : 'stripe',
+        provider: e.price === 0 ? 'free' : 'stripe',
         amount: e.price * quantity,
         currency: e.currency,
         createdAt,

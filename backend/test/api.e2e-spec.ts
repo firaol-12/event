@@ -114,14 +114,14 @@ describe('auth', () => {
   });
 
   it('answers the same for an existing email (no account discovery)', async () => {
-    const body = { name: 'Xy', email: 'hanna@demo.eventsphere.dev', password: 'secret123', accountType: 'customer', turnstileToken: 'ok' };
+    const body = { name: 'Xy', email: 'hanna@demo.elite-events.dev', password: 'secret123', accountType: 'customer', turnstileToken: 'ok' };
     const res = await request(server).post('/auth/register').send(body).expect(201);
-    expect(res.body).toEqual({ email: 'hanna@demo.eventsphere.dev' });
+    expect(res.body).toEqual({ email: 'hanna@demo.elite-events.dev' });
   });
 
   it('rejects a wrong password and a failed human check', async () => {
-    await request(server).post('/auth/login').send({ email: 'hanna@demo.eventsphere.dev', password: 'wrong-pass1', turnstileToken: 'ok' }).expect(401);
-    await request(server).post('/auth/login').send({ email: 'hanna@demo.eventsphere.dev', password: 'eventsphere-demo1', turnstileToken: 'bad' }).expect(400);
+    await request(server).post('/auth/login').send({ email: 'hanna@demo.elite-events.dev', password: 'wrong-pass1', turnstileToken: 'ok' }).expect(401);
+    await request(server).post('/auth/login').send({ email: 'hanna@demo.elite-events.dev', password: 'elite-events-demo1', turnstileToken: 'bad' }).expect(400);
   });
 
   it('blocks state-changing requests from other sites', async () => {
@@ -217,6 +217,13 @@ describe('stripe webhook', () => {
     expect(view.provider).toBe('stripe');
     const ticketCount = await db.select().from(schema.tickets).where(eq(schema.tickets.bookingId, id));
     expect(ticketCount).toHaveLength(1);
+  });
+
+  it("return sync ignores a session that isn't this booking's", async () => {
+    const { agent } = await newUser();
+    const hold = await agent.post('/bookings').send({ eventId: 'addis-jazz-night', quantity: 1 }).expect(201);
+    const res = await agent.post(`/bookings/${hold.body.id}/sync`).send({ sessionId: 'cs_someone_elses_session' }).expect(200);
+    expect(res.body.status).toBe('held');
   });
 });
 

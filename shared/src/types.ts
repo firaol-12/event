@@ -80,7 +80,7 @@ export interface EventItem {
 }
 
 export type BookingStatus = "held" | "confirmed" | "cancelled" | "expired";
-export type PaymentProvider = "stripe" | "chapa" | "free";
+export type PaymentProvider = "stripe" | "free";
 
 export interface Booking {
   id: string;

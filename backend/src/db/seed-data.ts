@@ -17,11 +17,11 @@ export const AVATARS = {
 export const DEFAULT_AVATAR = img('1535713875002-d1d0cf377fde', 200);
 export const DEFAULT_COVER = img('1492684223066-81342ee5ff30', 1400);
 
-export const DEMO_PASSWORD = 'eventsphere-demo1';
+export const DEMO_PASSWORD = 'elite-events-demo1';
 export const DEMO_EMAILS: Record<Role, string> = {
-  customer: 'hanna@demo.eventsphere.dev',
-  organizer: 'abel@demo.eventsphere.dev',
-  admin: 'admin@demo.eventsphere.dev',
+  customer: 'hanna@demo.elite-events.dev',
+  organizer: 'abel@demo.elite-events.dev',
+  admin: 'admin@demo.elite-events.dev',
 };
 
 export const demoUsers: { name: string; email: string; role: Role; avatarUrl: string; organizerId?: string }[] = [

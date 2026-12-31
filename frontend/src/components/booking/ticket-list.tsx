@@ -22,7 +22,9 @@ const statusStyle: Record<BookingView["status"], string> = {
 
 export function TicketList() {
   const { user } = useSession();
-  const newId = useSearchParams().get("new");
+  const params = useSearchParams();
+  const newId = params.get("new");
+  const sessionId = params.get("session_id");
   const [all, setAll] = useState<BookingView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
@@ -44,7 +46,14 @@ export function TicketList() {
     void load();
   }, [load]);
 
-  // After a redirect from Stripe/Chapa the webhook may land a few seconds later; poll until it does
+  // Back from Stripe: ask the API to check the session with Stripe, so we don't wait for the webhook
+  useEffect(() => {
+    if (!newId || !sessionId) return;
+    api<BookingView>(`/bookings/${encodeURIComponent(newId)}/sync`, { method: "POST", json: { sessionId } })
+      .then((b) => setAll((list) => list?.map((x) => (x.id === b.id ? b : x)) ?? list))
+      .catch(() => undefined);
+  }, [newId, sessionId]);
+  // The webhook may still land a few seconds later; poll until it does
   useEffect(() => {
     if (!pending) return;
     let tries = 0;
@@ -84,7 +93,7 @@ export function TicketList() {
       {error && <p className="mt-6 rounded-2xl bg-accent/10 p-3 text-sm text-accent" role="alert">{error}</p>}
       {pending && (
         <p className="mt-6 flex items-center gap-2 rounded-2xl bg-primary/10 p-4 text-sm font-medium text-primary" role="status">
-          <Loader2 className="size-4 animate-spin" /> Waiting for the payment provider to confirm your payment…
+          <Loader2 className="size-4 animate-spin" /> Waiting for Stripe to confirm your payment…
         </p>
       )}
 

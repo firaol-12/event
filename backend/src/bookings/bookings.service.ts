@@ -72,7 +72,7 @@ export class BookingsService {
           quantity: input.quantity,
           status: 'held',
           holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
-          provider: e.price === 0 ? 'free' : e.currency === 'ETB' ? 'chapa' : 'stripe',
+          provider: e.price === 0 ? 'free' : 'stripe',
           amount: e.price * input.quantity,
           currency: e.currency,
         })
@@ -83,7 +83,7 @@ export class BookingsService {
   }
 
   /** Free bookings are confirmed at once. Paid ones get a checkout URL; the webhook confirms them. */
-  async checkout(user: AuthUser, id: string, provider: 'stripe' | 'chapa' | undefined): Promise<CheckoutResult> {
+  async checkout(user: AuthUser, id: string): Promise<CheckoutResult> {
     const [row] = await this.db
       .select({ b: bookings, title: events.title })
       .from(bookings)
@@ -101,8 +101,7 @@ export class BookingsService {
       return { status: 'confirmed' };
     }
 
-    const chosen = provider ?? (b.currency === 'ETB' ? 'chapa' : 'stripe');
-    const session = await this.payments.startCheckout(chosen, {
+    const session = await this.payments.startCheckout({
       bookingId: b.id,
       eventId: b.eventId,
       eventTitle: row.title,
@@ -112,8 +111,24 @@ export class BookingsService {
       currency: b.currency,
       customer: { email: user.email, name: user.name },
     });
-    await this.db.update(bookings).set({ provider: chosen, paymentRef: session.paymentRef }).where(eq(bookings.id, b.id));
+    await this.db.update(bookings).set({ provider: 'stripe', paymentRef: session.paymentRef }).where(eq(bookings.id, b.id));
     return { status: 'held', redirectUrl: session.redirectUrl };
+  }
+
+  /**
+   * Called when the buyer comes back from Stripe Checkout. Asks Stripe itself whether the session
+   * was paid, so nothing from the browser is trusted, and confirms through the same path as the webhook.
+   */
+  async syncStripe(user: AuthUser, id: string, sessionId: string): Promise<BookingView> {
+    const [b] = await this.db.select().from(bookings).where(and(eq(bookings.id, id), eq(bookings.userId, user.id)));
+    if (!b) throw new NotFoundException({ message: 'Booking not found', errorCode: 'BOOKING_NOT_FOUND' });
+    if (b.status !== 'confirmed' && b.paymentRef === sessionId) {
+      const paid = await this.payments.retrievePaid(sessionId);
+      if (paid && (paid.bookingId ?? b.id) === b.id) {
+        await this.confirmPaid({ provider: 'stripe', bookingId: b.id, paymentRef: paid.sessionId, paymentIntent: paid.paymentIntent, amount: paid.amount, currency: paid.currency });
+      }
+    }
+    return this.getForUser(user, id);
   }
 
   /** Called by payment webhooks only, after the provider confirmed the money arrived. */

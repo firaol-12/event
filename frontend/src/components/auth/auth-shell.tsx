@@ -49,8 +49,8 @@ export function AuthShell({
 
           <div className="flex flex-col justify-center px-3 pb-4 pt-1 sm:px-8 lg:px-10 lg:py-6">
             <div className="mx-auto w-full max-w-sm">
-              <Link href="/" className="mx-auto hidden w-fit sm:block" aria-label="EventSphere home">
-                <Image src="/brand/logo.png" alt="EventSphere" width={60} height={36} className="h-9 w-auto" />
+              <Link href="/" className="mx-auto hidden w-fit sm:block" aria-label="Elite Events home">
+                <Image src="/brand/logo.png" alt="Elite Events" width={60} height={36} className="h-9 w-auto" />
               </Link>
               <h1 className="mt-1 text-center font-display text-[1.75rem] leading-tight sm:mt-2 sm:text-3xl">{title}</h1>
               <p className="mt-0.5 text-center text-xs text-muted sm:text-sm">{subtitle}</p>

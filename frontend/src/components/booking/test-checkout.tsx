@@ -11,14 +11,13 @@ import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 /**
- * Stand-in for the Stripe/Chapa hosted page when the API runs without payment keys.
+ * Stand-in for the Stripe hosted page when the API runs without payment keys.
  * "Pay" asks the API to run the same confirmation the real webhooks run.
  */
 export function TestCheckout() {
   const params = useSearchParams();
   const router = useRouter();
   const id = params.get("booking") ?? "";
-  const provider = params.get("provider") === "chapa" ? "Chapa" : "Stripe";
   const [booking, setBooking] = useState<BookingView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -53,8 +52,8 @@ export function TestCheckout() {
         }
         bodyClassName="p-6 pt-4 sm:p-8 sm:pt-5"
       >
-        <h1 className="font-display text-3xl">Pay with {provider}</h1>
-        <p className="mt-1 text-sm text-muted">The API has no {provider} keys, so this page stands in for {provider}&apos;s checkout.</p>
+        <h1 className="font-display text-3xl">Pay with Stripe</h1>
+        <p className="mt-1 text-sm text-muted">The API has no Stripe key, so this page stands in for Stripe&apos;s checkout.</p>
         {booking ? (
           <div className="mt-6 rounded-2xl bg-surface-2 p-4 text-sm">
             <p className="font-semibold">{booking.event.title}</p>

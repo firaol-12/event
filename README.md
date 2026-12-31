@@ -1,4 +1,4 @@
-# EventSphere
+# Elite Events
 
 Event booking platform: discover events, book and pay (test mode), check guests in with QR codes, and get help from an assistant. Each organizer has a private portal; an admin approves organizers.
 
@@ -34,7 +34,7 @@ Production build: `npm run build`. Lint: `npm run lint`. API tests (needs the `e
 
 ## Demo accounts
 
-With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer** and **Admin** buttons. You can also sign in with `hanna@demo.eventsphere.dev`, `abel@demo.eventsphere.dev` or `admin@demo.eventsphere.dev` and the password `eventsphere-demo1`.
+With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer** and **Admin** buttons. You can also sign in with `hanna@demo.elite-events.dev`, `abel@demo.elite-events.dev` or `admin@demo.elite-events.dev` and the password `elite-events-demo1`.
 
 ## API
 
@@ -43,7 +43,7 @@ With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer**
 | Auth | `GET /auth/google`, `GET /auth/google/callback`, `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/demo-login`, `/auth/logout`, `GET /auth/me` |
 | Public | `GET /events`, `/events/:id`, `/events/:id/reviews`, `/organizers`, `/organizers/:id`, `GET /health` |
 | Customer | `GET/POST /bookings`, `GET /bookings/:id`, `POST /bookings/:id/checkout`, `POST /bookings/:id/cancel`, `POST /events/:id/reviews` |
-| Payments | `POST /payments/stripe/webhook`, `POST /payments/chapa/webhook`, `GET /payments/chapa/callback` |
+| Payments | `POST /payments/stripe/webhook`, `POST /bookings/:id/sync` (checks the Stripe session when the buyer returns) |
 | Organizer | `GET /organizer/overview`, `POST /organizer/events` (multipart), `POST /organizer/events/:id/publish`, `POST /organizer/check-in`, `GET /organizer/tickets/recent` |
 | Admin | `GET /admin/overview`, `PATCH /admin/organizers/:id` |
 | Assistant | `POST /assistant` |
@@ -55,7 +55,7 @@ With `DEMO_LOGIN=true`, the login page has one-click **Customer**, **Organizer**
 - **Email verification**: required before login. Emails go through Brevo; without `BREVO_API_KEY` they are printed to the API log, and in development the verify link is shown on the page.
 - **Turnstile**: every login and registration token is verified with Cloudflare siteverify. Without a secret, development uses Cloudflare's test secret; production refuses to start without a real one.
 - **Seat holds**: `POST /bookings` locks the event row (`SELECT … FOR UPDATE`) and holds seats for 10 minutes, so two buyers can never take the last seat. A job releases expired holds every 30 seconds.
-- **Payments**: bookings are confirmed only by the Stripe webhook (signature checked) or by Chapa's verify API, never by the redirect page. The amount must match the booking, webhook events are processed once, and a payment that arrives after the hold expired is refunded when the seats are gone. Without provider keys, development uses a built-in test checkout that goes through the same confirmation code.
+- **Payments**: payments go through Stripe Checkout. A booking is confirmed only by the Stripe webhook (signature checked) or by asking Stripe's API about the session when the buyer returns, never by the redirect alone. The amount must match the booking, webhook events are processed once, and a payment that arrives after the hold expired is refunded when the seats are gone. Without `STRIPE_SECRET_KEY`, development uses a built-in test checkout that goes through the same confirmation code.
 - **Organizer isolation**: every organizer query is filtered by the organizer the signed-in user owns. Check-in can't find another organizer's tickets. Pending organizers can save drafts but not publish.
 - **CSRF**: `SameSite=Lax` cookies plus an `Origin` check on every state-changing request (webhooks excepted).
 - **Uploads**: images up to 8 MB; the type is checked from the file bytes, not the browser's MIME type. Posters are stored in `backend/uploads/` (swap for S3/R2 in production).

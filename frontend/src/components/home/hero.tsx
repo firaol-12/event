@@ -26,7 +26,7 @@ export function Hero({ children }: { children: React.ReactNode }) {
 
       <div className="relative px-4 pt-24 text-center text-white [text-shadow:0_2px_14px_rgba(0,45,120,0.45)] md:pt-36">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/95 sm:text-sm">
-          <span className="text-[#ffd84d]">•</span> EventSphere Events <span className="text-[#ffd84d]">•</span>
+          <span className="text-[#ffd84d]">•</span> Elite Events <span className="text-[#ffd84d]">•</span>
         </p>
         <h1 className="mx-auto mt-3 max-w-3xl font-display text-[36px] leading-[1.05] sm:text-6xl lg:text-7xl">
           Find your next <span className="text-[#ffd84d]">celebration</span>

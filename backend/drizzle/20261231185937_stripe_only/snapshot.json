@@ -1,0 +1,51 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "037b1371-380f-48b2-8c7c-d12b94614484",
+  "prevIds": [
+    "8304270c-5f31-4c9d-9e65-a9f7559e760c"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_provider"
+      ],
+      "writes": [
+        "s|enum|public.payment_provider",
+        "n|enum|public.payment_provider",
+        "e|enum|public.payment_provider",
+        "n|type|public.payment_provider",
+        "s|colprop|public.bookings.provider.type",
+        "s|colprop|public.bookings.provider.default",
+        "s|colprop|public.payment_events.provider.type",
+        "s|colprop|public.payment_events.provider.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.provider",
+        "n|tbl|public.payment_events",
+        "n|sch|public",
+        "n|col|public.payment_events.provider"
+      ],
+      "sqlHash": "6dce9329a8bd0b70"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_provider\"]",
+      "set": {
+        "values": [
+          "stripe",
+          "free"
+        ]
+      }
+    }
+  ]
+}

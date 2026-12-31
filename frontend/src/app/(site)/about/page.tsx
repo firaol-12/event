@@ -18,8 +18,8 @@ export default function AboutPage() {
       <span className="text-sm font-semibold text-primary">About</span>
       <h1 className="mt-1 font-display text-4xl sm:text-5xl">Events you can explore before you go</h1>
       <p className="mt-4 text-lg text-muted">
-        EventSphere is a portfolio project: an event booking platform for Ethiopia with test-mode
-        payments through Stripe and Chapa, QR tickets and an AI assistant, with Amharic and Afaan Oromo planned.
+        Elite Events is a portfolio project: an event booking platform for Ethiopia with test-mode
+        card payments through Stripe, QR tickets and an AI assistant, with Amharic and Afaan Oromo planned.
       </p>
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
         {blocks.map((b) => (
@@ -29,7 +29,7 @@ export default function AboutPage() {
             top={
               <div className="flex h-full items-center gap-3 bg-primary/10 px-5 text-primary">
                 <span className="grid size-11 place-items-center rounded-xl bg-surface"><b.icon className="size-5" /></span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">EventSphere</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">Elite Events</span>
               </div>
             }
           >
