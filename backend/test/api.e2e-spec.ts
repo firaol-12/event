@@ -452,6 +452,41 @@ describe('event reminders', () => {
   });
 });
 
+describe('admin', () => {
+  it('finds users, suspends and restores them, and never edits itself', async () => {
+    const { agent, email } = await newUser();
+    const admin = await demo('admin');
+    await agent.get('/admin/users').expect(403);
+    const found = (await admin.get('/admin/users').query({ q: email.slice(0, 8) }).expect(200)).body;
+    expect(found.total).toBe(1);
+    const id = found.users[0].id;
+    await admin.patch(`/admin/users/${id}`).send({ suspended: true }).expect(200);
+    expect((await agent.get('/auth/me')).body.user).toBeNull();
+    const blocked = await request(server).post('/auth/login').send({ email, password: 'secret123', turnstileToken: 'ok' }).expect(403);
+    expect(blocked.body.errorCode).toBe('ACCOUNT_SUSPENDED');
+    const back = (await admin.patch(`/admin/users/${id}`).send({ suspended: false, admin: true }).expect(200)).body;
+    expect(back).toMatchObject({ suspended: false, role: 'admin' });
+    expect((await admin.patch(`/admin/users/${id}`).send({ admin: false }).expect(200)).body.role).toBe('customer');
+    await request(server).post('/auth/login').send({ email, password: 'secret123', turnstileToken: 'ok' }).expect(200);
+    const me = (await admin.get('/auth/me')).body.user;
+    await admin.patch(`/admin/users/${me.id}`).send({ suspended: true }).expect(400);
+    // A % in the search is matched literally
+    expect((await admin.get('/admin/users').query({ q: '%' }).expect(200)).body.total).toBe(0);
+  });
+  it('lists support requests and marks them resolved', async () => {
+    const { agent } = await newUser();
+    const reply = (await agent.post('/assistant').send({ message: 'my card was charged twice, please help' }).expect(200)).body;
+    expect(reply.kind).toBe('support');
+    const admin = await demo('admin');
+    const open = (await admin.get('/admin/support').expect(200)).body;
+    const mine = open.find((r: { id: string }) => r.id === reply.ticketId);
+    expect(mine).toMatchObject({ resolved: false, user: { name: 'Test User' } });
+    await admin.patch(`/admin/support/${reply.ticketId}`).send({ resolved: true }).expect(200);
+    expect((await admin.get('/admin/support')).body.some((r: { id: string }) => r.id === reply.ticketId)).toBe(false);
+    expect((await admin.get('/admin/support').query({ status: 'resolved' })).body.some((r: { id: string }) => r.id === reply.ticketId)).toBe(true);
+  });
+});
+
 describe('assistant', () => {
   it('finds events and never cancels without the user confirming', async () => {
     const found = await request(server).post('/assistant').send({ message: 'free tech events in Addis' }).expect(200);

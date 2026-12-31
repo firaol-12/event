@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, gt, lt } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt } from 'drizzle-orm';
 import type { Response } from 'express';
 import { InjectEnv } from '../config/env.module.js';
 import type { Env } from '../config/env.js';
@@ -45,7 +45,7 @@ export class SessionService {
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));
+      .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date()), isNull(users.suspendedAt)));
     if (!row) return undefined;
     const { emailVerifiedAt, ...rest } = row;
     return { ...rest, emailVerified: !!emailVerifiedAt, sessionHash: tokenHash };

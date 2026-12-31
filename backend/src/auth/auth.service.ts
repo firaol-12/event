@@ -19,6 +19,7 @@ const RESET_MINUTES = 60;
 
 // Used when the email is unknown, so a failed login takes as long as a wrong password.
 let dummyHash: Promise<string> | undefined;
+const suspended = () => new ForbiddenException({ message: 'This account is suspended. Contact support.', errorCode: 'ACCOUNT_SUSPENDED' });
 
 @Injectable()
 export class AuthService {
@@ -160,6 +161,7 @@ export class AuthService {
     // Google-only accounts have no password, so they fail here like a wrong password
     const ok = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash));
     if (!user || !ok) throw new UnauthorizedException({ message: 'Wrong email or password', errorCode: 'BAD_CREDENTIALS' });
+    if (user.suspendedAt) throw suspended();
     if (!user.emailVerifiedAt) {
       throw new ForbiddenException({ message: 'Confirm your email first. We can send the link again.', errorCode: 'EMAIL_NOT_VERIFIED' });
     }
@@ -177,9 +179,11 @@ export class AuthService {
     if (!g.emailVerified) throw new ForbiddenException({ message: 'Your Google email is not verified', errorCode: 'GOOGLE_EMAIL_UNVERIFIED' });
     return this.db.transaction(async (tx) => {
       const [bySub] = await tx.select().from(users).where(eq(users.googleSub, g.sub));
+      if (bySub?.suspendedAt) throw suspended();
       if (bySub) return bySub.id;
 
       const [byEmail] = await tx.select().from(users).where(eq(users.email, g.email));
+      if (byEmail?.suspendedAt) throw suspended();
       if (byEmail) {
         await tx
           .update(users)

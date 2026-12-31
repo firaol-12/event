@@ -7,6 +7,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { AdminUsers } from "./admin-users";
+import { AdminSupport } from "./admin-support";
 
 const badge: Record<OrganizerStatus, string> = {
   approved: "bg-green-500/15 text-green-600 dark:text-green-400",
@@ -18,7 +20,7 @@ export function AdminPanel() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-
+  const [tab, setTab] = useState<"organizers" | "users" | "support">("organizers");
   useEffect(() => {
     api<AdminOverview>("/admin/overview", { cache: "no-store" })
       .then(setData)
@@ -65,6 +67,27 @@ export function AdminPanel() {
         ))}
       </div>
 
+      <div className="flex gap-1 overflow-x-auto rounded-full bg-surface p-1 shadow-sm sm:w-fit" role="tablist" aria-label="Admin sections">
+        {([
+          ["organizers", "Organizers"],
+          ["users", "Users"],
+          ["support", "Support requests"],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold", tab === id ? "bg-primary text-primary-fg" : "text-muted hover:text-fg")}
+          >
+            {label}
+            {id === "organizers" && pending > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-xs text-white">{pending}</span>}
+          </button>
+        ))}
+      </div>
+      {tab === "users" && <AdminUsers />}
+      {tab === "support" && <AdminSupport />}
+      {tab === "organizers" && (
       <section className="rounded-3xl bg-surface p-6 shadow-sm">
         <h2 className="font-bold">Organizer applications {pending > 0 && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs text-white">{pending} pending</span>}</h2>
         {!data && !error && <div className="mt-4 h-48 animate-pulse rounded-2xl bg-surface-2" />}
@@ -91,6 +114,7 @@ export function AdminPanel() {
           ))}
         </ul>
       </section>
+      )}
     </div>
   );
 }

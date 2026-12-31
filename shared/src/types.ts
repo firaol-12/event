@@ -260,3 +260,28 @@ export interface PosterReading {
   currency?: "ETB" | "USD";
   minAge?: number;
 }
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  emailVerified: boolean;
+  suspended: boolean;
+  google: boolean;
+  createdAt: string;
+  bookings: number;
+}
+
+export interface AdminUserPage {
+  users: AdminUser[];
+  total: number;
+}
+
+export interface SupportRequestItem {
+  id: string;
+  message: string;
+  createdAt: string;
+  resolved: boolean;
+  user: { name: string; email: string } | null;
+}

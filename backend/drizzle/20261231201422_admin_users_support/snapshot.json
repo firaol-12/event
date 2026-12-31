@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e0c67b93-a6db-4426-8259-9531cd2dfbb0",
+  "prevIds": [
+    "8abf327b-0f7a-4efd-bdf7-ba509ec74a52"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "support_requests",
+        "resolved_at"
+      ],
+      "writes": [
+        "s|col|public.support_requests.resolved_at",
+        "n|col|public.support_requests.resolved_at",
+        "e|col|public.support_requests.resolved_at"
+      ],
+      "reads": [
+        "n|tbl|public.support_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "suspended_at"
+      ],
+      "writes": [
+        "s|col|public.users.suspended_at",
+        "n|col|public.users.suspended_at",
+        "e|col|public.users.suspended_at"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "support_requests",
+        "name": "resolved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "suspended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -133,3 +133,18 @@ export const organizerMessageSchema = z.object({
   body: z.string().trim().min(5, "Write at least a few words").max(2000, "Keep it under 2000 characters"),
 });
 export type OrganizerMessageInput = z.infer<typeof organizerMessageSchema>;
+export const adminUserQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  role: z.enum(["customer", "organizer", "admin"]).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+});
+export type AdminUserQuery = z.infer<typeof adminUserQuerySchema>;
+export const adminUserUpdateSchema = z
+  .object({
+    suspended: z.boolean().optional(),
+    /** Only admin rights are switched here; organizer accounts come from sign-up and approval */
+    admin: z.boolean().optional(),
+  })
+  .refine((v) => v.suspended !== undefined || v.admin !== undefined, { message: "Nothing to change" });
+export type AdminUserUpdate = z.infer<typeof adminUserUpdateSchema>;
+export const supportStatusSchema = z.object({ resolved: z.boolean() });

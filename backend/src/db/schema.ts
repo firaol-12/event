@@ -43,6 +43,8 @@ export const users = pgTable(
     role: roleEnum().notNull().default('customer'),
     avatarUrl: text('avatar_url'),
     emailVerifiedAt: ts('email_verified_at'),
+    /** Set by an admin. A suspended account can't sign in and its sessions stop working. */
+    suspendedAt: ts('suspended_at'),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
   (t) => [uniqueIndex('users_email_key').on(t.email), uniqueIndex('users_google_sub_key').on(t.googleSub)],
@@ -229,6 +231,8 @@ export const supportRequests = pgTable('support_requests', {
   id: text().primaryKey(),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
   message: text().notNull(),
+  /** Set when an admin marks the request as handled */
+  resolvedAt: ts('resolved_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
 
