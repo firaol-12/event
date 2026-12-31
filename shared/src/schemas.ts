@@ -129,3 +129,7 @@ export const organizerProfileSchema = z.object({
   city: z.string().trim().min(2, "Enter the city").max(60),
 });
 export type OrganizerProfileInput = z.infer<typeof organizerProfileSchema>;
+export const organizerMessageSchema = z.object({
+  body: z.string().trim().min(5, "Write at least a few words").max(2000, "Keep it under 2000 characters"),
+});
+export type OrganizerMessageInput = z.infer<typeof organizerMessageSchema>;

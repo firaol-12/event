@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { OrganizerActions } from "@/components/organizers/organizer-actions";
 import { OrganizerEvents } from "@/components/organizers/organizer-events";
 import { PageSkeleton } from "@/components/ui/skeletons";
 import { getOrganizer, getOrganizerEvents } from "@/lib/server-data";
-import { compactNumber } from "@/lib/format";
 
 
 export async function generateMetadata({ params }: PageProps<"/organizers/[id]">): Promise<Metadata> {
@@ -43,13 +43,7 @@ async function OrganizerContent({ params }: Pick<PageProps<"/organizers/[id]">, 
         <p className="text-muted">@{o.handle}</p>
         <p className="mt-3 max-w-lg">{o.bio}</p>
         <p className="mt-2 flex items-center gap-1 text-sm text-muted"><MapPin className="size-4" /> {o.city}</p>
-        <p className="mt-3 text-sm">
-          <b>{compactNumber(o.followers)}</b> followers · <b>{evs.length}</b> events
-        </p>
-        <div className="mt-5 flex gap-2">
-          <button className="h-11 rounded-full bg-accent px-6 text-sm font-semibold text-white hover:brightness-110">Follow</button>
-          <button className="h-11 rounded-full bg-surface px-6 text-sm font-semibold hover:bg-surface-2">Message</button>
-        </div>
+        <OrganizerActions organizerId={o.id} organizerName={o.name} followers={o.followers} events={evs.length} />
       </div>
       <OrganizerEvents events={evs} />
     </div>

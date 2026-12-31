@@ -15,6 +15,7 @@ import { BookingsModule } from './bookings/bookings.module.js';
 import { OrganizerModule } from './organizer/organizer.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { AssistantModule } from './assistant/assistant.module.js';
+import { SocialModule } from './social/social.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AssistantModule } from './assistant/assistant.module.js';
     OrganizerModule,
     AdminModule,
     AssistantModule,
+    SocialModule,
   ],
   controllers: [HealthController],
   providers: [

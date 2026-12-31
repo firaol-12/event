@@ -379,6 +379,31 @@ describe('organizer portal', () => {
   });
 });
 
+describe('follow and message organizers', () => {
+  it('follows once, unfollows, and delivers messages only to the owner', async () => {
+    const { agent } = await newUser();
+    const before = (await request(server).get('/organizers/org-sound/follow').expect(200)).body;
+    expect(before.following).toBe(false);
+    await request(server).put('/organizers/org-sound/follow').expect(401);
+    await agent.put('/organizers/org-sound/follow').expect(200);
+    const twice = (await agent.put('/organizers/org-sound/follow').expect(200)).body;
+    expect(twice).toEqual({ following: true, followers: before.followers + 1 });
+    expect((await agent.get('/organizers/org-sound/follow')).body.following).toBe(true);
+    expect((await agent.delete('/organizers/org-sound/follow').expect(200)).body.followers).toBe(before.followers);
+
+    await agent.post('/organizers/org-sound/messages').send({ body: 'hi' }).expect(400);
+    await agent.post('/organizers/org-sound/messages').send({ body: 'Do you have wheelchair access?' }).expect(201);
+    const sound = await demo('organizer'); // owns org-sound
+    const inbox = (await sound.get('/organizer/messages').expect(200)).body;
+    expect(inbox[0]).toMatchObject({ body: 'Do you have wheelchair access?', read: false });
+    await sound.post(`/organizer/messages/${inbox[0].id}/read`).expect(204);
+    expect((await sound.get('/organizer/messages')).body[0].read).toBe(true);
+    const { agent: other } = await newUser('organizer');
+    expect((await other.get('/organizer/messages').expect(200)).body).toEqual([]);
+    await sound.put('/organizers/org-sound/follow').expect(400);
+  });
+});
+
 describe('assistant', () => {
   it('finds events and never cancels without the user confirming', async () => {
     const found = await request(server).post('/assistant').send({ message: 'free tech events in Addis' }).expect(200);

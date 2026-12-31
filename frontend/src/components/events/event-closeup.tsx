@@ -10,6 +10,7 @@ import {
 import type { EventItem, Organizer, Review } from "@eventsphere/shared";
 import { TicketGrid } from "./ticket-card";
 import { OrganizerSheet } from "@/components/organizers/organizer-sheet";
+import { useFollow } from "@/lib/use-follow";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { compactNumber, formatLongDate, formatPrice, formatTime, seatsLabel } from "@/lib/format";
@@ -28,6 +29,7 @@ interface Props {
 export function EventCloseup({ event, organizer, organizerEvents, reviews, related }: Props) {
   const router = useRouter();
   const [orgOpen, setOrgOpen] = useState(false);
+  const follow = useFollow(organizer.id, organizer.followers);
   const [playing, setPlaying] = useState(true);
   const [liked, setLiked] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -141,10 +143,14 @@ export function EventCloseup({ event, organizer, organizerEvents, reviews, relat
                 {organizer.name} {organizer.verified && <BadgeCheck className="size-4 text-sky" />}
               </p>
               <p className="text-xs text-muted">
-                {compactNumber(organizer.followers)} followers · {organizerEvents.length} events
+                {compactNumber(follow.followers)} followers · {organizerEvents.length} events
               </p>
             </button>
-            <button className="rounded-full bg-surface-2 px-4 py-2 text-sm font-semibold hover:bg-line">Follow</button>
+            {!follow.own && (
+              <button onClick={follow.toggle} disabled={follow.busy} aria-pressed={follow.following} className="rounded-full bg-surface-2 px-4 py-2 text-sm font-semibold hover:bg-line">
+                {follow.following ? "Following" : "Follow"}
+              </button>
+            )}
           </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
@@ -201,7 +207,7 @@ export function EventCloseup({ event, organizer, organizerEvents, reviews, relat
         </section>
       )}
 
-      <OrganizerSheet organizer={organizer} events={organizerEvents} open={orgOpen} onClose={closeOrg} layoutId={layoutId} />
+      <OrganizerSheet follow={follow} organizer={organizer} events={organizerEvents} open={orgOpen} onClose={closeOrg} layoutId={layoutId} />
     </div>
   );
 }

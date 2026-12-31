@@ -1,0 +1,538 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "39d0b7a7-8c79-40c2-877e-8db78d1735da",
+  "prevIds": [
+    "6f324195-1a87-40e0-afeb-0b6a6ad37666"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "follows"
+      ],
+      "writes": [
+        "s|tbl|public.follows",
+        "n|tbl|public.follows",
+        "e|tbl|public.follows",
+        "n|rel|public.follows",
+        "n|type|public.follows",
+        "n|rel|public.follows_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "organizer_messages"
+      ],
+      "writes": [
+        "s|tbl|public.organizer_messages",
+        "n|tbl|public.organizer_messages",
+        "e|tbl|public.organizer_messages",
+        "n|rel|public.organizer_messages",
+        "n|type|public.organizer_messages",
+        "n|rel|public.organizer_messages_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "follows",
+        "follows_organizer_idx"
+      ],
+      "writes": [
+        "s|idx|public.follows_organizer_idx",
+        "n|idx|public.follows_organizer_idx",
+        "e|idx|public.follows_organizer_idx",
+        "n|rel|public.follows_organizer_idx"
+      ],
+      "reads": [
+        "n|tbl|public.follows",
+        "n|sch|public",
+        "n|col|public.follows.organizer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "organizer_messages",
+        "organizer_messages_org_idx"
+      ],
+      "writes": [
+        "s|idx|public.organizer_messages_org_idx",
+        "n|idx|public.organizer_messages_org_idx",
+        "e|idx|public.organizer_messages_org_idx",
+        "n|rel|public.organizer_messages_org_idx"
+      ],
+      "reads": [
+        "n|tbl|public.organizer_messages",
+        "n|sch|public",
+        "n|col|public.organizer_messages.organizer_id",
+        "n|col|public.organizer_messages.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "follows"
+      ],
+      "writes": [
+        "s|fk|public.follows.follows_user_id_users_id_fkey",
+        "n|fk|public.follows.follows_user_id_users_id_fkey",
+        "e|fk|public.follows.follows_user_id_users_id_fkey",
+        "n|con|public.follows.follows_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.follows",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.follows.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "follows"
+      ],
+      "writes": [
+        "s|fk|public.follows.follows_organizer_id_organizers_id_fkey",
+        "n|fk|public.follows.follows_organizer_id_organizers_id_fkey",
+        "e|fk|public.follows.follows_organizer_id_organizers_id_fkey",
+        "n|con|public.follows.follows_organizer_id_organizers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.follows",
+        "n|sch|public",
+        "n|tbl|public.organizers",
+        "n|sch|public",
+        "n|col|public.follows.organizer_id",
+        "n|col|public.organizers.id",
+        "e|uniqueness|public.organizers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "organizer_messages"
+      ],
+      "writes": [
+        "s|fk|public.organizer_messages.organizer_messages_organizer_id_organizers_id_fkey",
+        "n|fk|public.organizer_messages.organizer_messages_organizer_id_organizers_id_fkey",
+        "e|fk|public.organizer_messages.organizer_messages_organizer_id_organizers_id_fkey",
+        "n|con|public.organizer_messages.organizer_messages_organizer_id_organizers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.organizer_messages",
+        "n|sch|public",
+        "n|tbl|public.organizers",
+        "n|sch|public",
+        "n|col|public.organizer_messages.organizer_id",
+        "n|col|public.organizers.id",
+        "e|uniqueness|public.organizers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "organizer_messages"
+      ],
+      "writes": [
+        "s|fk|public.organizer_messages.organizer_messages_user_id_users_id_fkey",
+        "n|fk|public.organizer_messages.organizer_messages_user_id_users_id_fkey",
+        "e|fk|public.organizer_messages.organizer_messages_user_id_users_id_fkey",
+        "n|con|public.organizer_messages.organizer_messages_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.organizer_messages",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.organizer_messages.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "follows",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "organizer_messages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follows",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follows",
+        "name": "organizer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follows",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "organizer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "sender_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "sender_email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "read_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follows",
+        "name": "follows_organizer_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organizer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "organizer_messages_org_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organizer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follows",
+        "name": "follows_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follows",
+        "name": "follows_organizer_id_organizers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organizer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organizers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "organizer_messages_organizer_id_organizers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organizer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organizers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "organizer_messages_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follows",
+        "name": "follows_pkey",
+        "columns": [
+          "user_id",
+          "organizer_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organizer_messages",
+        "name": "organizer_messages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  primaryKey,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -227,3 +228,36 @@ export const supportRequests = pgTable('support_requests', {
   message: text().notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
+
+/** Who follows which organizer. organizers.followers is kept in step with it. */
+export const follows = pgTable(
+  'follows',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    organizerId: text('organizer_id')
+      .notNull()
+      .references(() => organizers.id, { onDelete: 'cascade' }),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.organizerId] }), index('follows_organizer_idx').on(t.organizerId)],
+);
+/** Messages people send to an organizer from its public page. */
+export const organizerMessages = pgTable(
+  'organizer_messages',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizerId: text('organizer_id')
+      .notNull()
+      .references(() => organizers.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Copied at send time so the organizer can still reply if the account is deleted */
+    senderName: text('sender_name').notNull(),
+    senderEmail: text('sender_email').notNull(),
+    body: text().notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    readAt: ts('read_at'),
+  },
+  (t) => [index('organizer_messages_org_idx').on(t.organizerId, t.createdAt)],
+);

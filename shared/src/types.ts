@@ -214,3 +214,17 @@ export interface ApiError {
   message: string | string[];
   errorCode?: string;
 }
+
+export interface FollowState {
+  following: boolean;
+  followers: number;
+}
+
+export interface OrganizerMessage {
+  id: string;
+  senderName: string;
+  senderEmail: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+}

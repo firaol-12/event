@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, BadgeCheck, CalendarDays, MapPin, X } from "lucide-react";
+import { useFollow, type FollowControl } from "@/lib/use-follow";
 import type { EventItem, Organizer } from "@eventsphere/shared";
 import { LinkButton } from "@/components/ui/button";
 import { compactNumber, formatDate, formatPrice } from "@/lib/format";
@@ -21,13 +22,18 @@ export function OrganizerSheet({
   open,
   onClose,
   layoutId,
+  follow: shared,
 }: {
   organizer: Organizer;
   events: EventItem[];
   open: boolean;
   onClose: () => void;
   layoutId: string;
+  /** Pass the parent's follow state so both places show the same thing */
+  follow?: FollowControl;
 }) {
+  const own = useFollow(organizer.id, organizer.followers);
+  const follow = shared ?? own;
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const closeRef = useRef<HTMLButtonElement>(null);
   const upcoming = events.filter((e) => e.status === "published");
@@ -108,7 +114,7 @@ export function OrganizerSheet({
                 className="mt-5 grid w-full grid-cols-3 rounded-2xl bg-surface-2 py-3"
               >
                 {[
-                  [compactNumber(organizer.followers), "Followers"],
+                  [compactNumber(follow.followers), "Followers"],
                   [String(events.length), "Events"],
                   [String(upcoming.length), "Upcoming"],
                 ].map(([v, l]) => (
@@ -120,7 +126,16 @@ export function OrganizerSheet({
               </motion.dl>
 
               <div className="mt-5 flex w-full gap-2">
-                <button className="h-11 flex-1 rounded-full bg-accent text-sm font-semibold text-white hover:brightness-110">Follow</button>
+                {!follow.own && (
+                  <button
+                    onClick={follow.toggle}
+                    disabled={follow.busy}
+                    aria-pressed={follow.following}
+                    className={follow.following ? "h-11 flex-1 rounded-full bg-surface-2 text-sm font-semibold hover:bg-line" : "h-11 flex-1 rounded-full bg-accent text-sm font-semibold text-white hover:brightness-110"}
+                  >
+                    {follow.following ? "Following" : "Follow"}
+                  </button>
+                )}
                 <LinkButton href={`/organizers/${organizer.id}`} variant="outline" className="flex-1" onNavigate={onClose}>
                   Full profile <ArrowUpRight className="size-4" />
                 </LinkButton>
