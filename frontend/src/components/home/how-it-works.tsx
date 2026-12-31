@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "motion/react";
 import { QrCode, Rotate3d, Search, Timer } from "lucide-react";
+import { TicketFrame } from "@/components/ui/ticket-frame";
 
 const steps = [
   { icon: Search, title: "Discover", text: "Search by name, city, date, or just describe what you feel like doing.", tint: "bg-primary/10 text-primary" },
@@ -14,9 +15,9 @@ export function HowItWorks() {
     <section className="mx-auto mt-24 max-w-6xl px-6" id="how">
       <div className="mx-auto max-w-xl text-center">
         <span className="text-sm font-semibold text-accent">How it works</span>
-        <h2 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">From idea to the front row in four steps</h2>
+        <h2 className="mt-1 font-display text-4xl sm:text-5xl">From idea to the front row in four steps</h2>
       </div>
-      <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (
           <motion.li
             key={s.title}
@@ -24,14 +25,19 @@ export function HowItWorks() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: i * 0.1, duration: 0.5 }}
-            className="relative rounded-3xl bg-surface p-6 shadow-sm"
           >
-            <span className="absolute right-5 top-5 text-5xl font-black text-fg/5">{i + 1}</span>
-            <span className={`grid size-12 place-items-center rounded-2xl ${s.tint}`}>
-              <s.icon className="size-5" />
-            </span>
-            <h3 className="mt-5 font-bold">{s.title}</h3>
-            <p className="mt-2 text-sm text-muted">{s.text}</p>
+            <TicketFrame
+              topHeight={84}
+              top={
+                <div className={`flex h-full items-center justify-between px-5 ${s.tint}`}>
+                  <span className="grid size-11 place-items-center rounded-xl bg-surface"><s.icon className="size-5" /></span>
+                  <span className="font-display text-4xl opacity-60">{String(i + 1).padStart(2, "0")}</span>
+                </div>
+              }
+            >
+              <h3 className="font-display text-2xl leading-tight">{s.title}</h3>
+              <p className="mt-2 text-sm text-muted">{s.text}</p>
+            </TicketFrame>
           </motion.li>
         ))}
       </ol>
