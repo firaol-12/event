@@ -3,11 +3,10 @@ import { Hero } from "@/components/home/hero";
 import { HeroSlider } from "@/components/home/hero-slider";
 import { FeaturedEvents } from "@/components/home/featured-events";
 import { EventCalendar } from "@/components/home/event-calendar";
-import { EventWall } from "@/components/home/event-wall";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { OrganizerCta } from "@/components/home/organizer-cta";
 import { SectionSkeleton } from "@/components/ui/skeletons";
-import { getEvents, getUpcomingEvents } from "@/lib/server-data";
+import { getUpcomingEvents } from "@/lib/server-data";
 
 // Same structure as the reference design: hero with ticket slider, featured list, calendar
 export default function Home() {
@@ -23,9 +22,6 @@ export default function Home() {
       </Suspense>
       <Suspense fallback={<SectionSkeleton />}>
         <Calendar />
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton className="h-[560px]" />}>
-        <Wall />
       </Suspense>
       <HowItWorks />
       <OrganizerCta />
@@ -43,8 +39,4 @@ async function Featured() {
 
 async function Calendar() {
   return <EventCalendar events={await getUpcomingEvents()} />;
-}
-
-async function Wall() {
-  return <EventWall events={await getEvents()} />;
 }
