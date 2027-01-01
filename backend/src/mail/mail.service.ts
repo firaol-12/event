@@ -52,7 +52,7 @@ export class MailService {
       return;
     }
     try {
-      await this.transporter.sendMail({
+      const info = await this.transporter.sendMail({
         from: `"${this.env.MAIL_FROM_NAME}" <${this.env.MAIL_FROM_EMAIL}>`,
         to: mail.to.name ? `"${mail.to.name}" <${mail.to.email}>` : mail.to.email,
         subject: mail.subject,
@@ -64,6 +64,7 @@ export class MailService {
           contentType: a.name.endsWith('.png') ? 'image/png' : 'application/octet-stream',
         })),
       });
+      this.log.log(`Email sent to ${mail.to.email} subject="${mail.subject}" messageId=${info.messageId}`);
     } catch (err) {
       // Log only the error code / message — never the SMTP password
       const detail = err instanceof Error ? err.message.replace(/auth[^)]*\)/gi, 'auth(…)') : String(err);
