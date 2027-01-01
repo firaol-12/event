@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
     qualities: [70, 85],
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
+      // Google profile photos (Google sign-in)
+      { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/**" },
       ...(MEDIA_URL ? [{ protocol: MEDIA_URL.protocol.slice(0, -1) as "https" | "http", hostname: MEDIA_URL.hostname, pathname: "/**" }] : []),
     ],
   },
