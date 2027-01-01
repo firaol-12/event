@@ -3,25 +3,95 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bot, LifeBuoy, MessageCircle, Send, X } from "lucide-react";
+import { Bot, LifeBuoy, MessageCircle, RotateCcw, Send, X } from "lucide-react";
 import type { AgentReply } from "@eventsphere/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/format";
+import { useSession } from "@/lib/session";
+import { cn } from "@/lib/cn";
 
 type Msg = { id: number; role: "user" | "assistant"; reply?: AgentReply; text?: string; resolved?: boolean };
 
 const suggestions = ["Free tech events", "Something for kids", "Music in Addis", "My bookings"];
+const MAX_KEPT = 40;
+const greeting = (): Msg => ({
+  id: 0,
+  role: "assistant",
+  reply: { kind: "text", text: "Hi, I'm your Elite Events assistant. Ask me to find events, check your bookings or cancel one." },
+});
+/** One history per account (and one for signed-out visitors), so a shared browser doesn't mix them. */
+const storageKey = (userId: string | undefined) => `chat:${userId ?? "guest"}`;
+function loadHistory(key: string): Msg[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? "null") as Msg[] | null;
+    if (!Array.isArray(raw) || !raw.length) return [greeting()];
+    // A cancel question from an earlier visit may be out of date, so it can't be answered any more
+    return raw.map((m) => (m.reply?.kind === "confirm-cancel" ? { ...m, resolved: true } : m));
+  } catch {
+    return [greeting()];
+  }
+}
+/**
+ * On phones the round button sits over whatever is at the bottom right of the screen.
+ * Elements marked data-chat-avoid (like the slider's Prev / Next) hide it while they are under it;
+ * it fades back in as soon as the page scrolls on.
+ */
+function useCovering() {
+  const [covering, setCovering] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const zoneTop = window.innerHeight - 88; // the button's band: bottom-5 + 56px + a little air
+      const hit = [...document.querySelectorAll<HTMLElement>("[data-chat-avoid]")].some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.bottom > zoneTop && r.top < window.innerHeight && r.right > window.innerWidth - 88;
+      });
+      setCovering(hit);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const t = setInterval(schedule, 1000); // pages that render the marked element later
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      clearInterval(t);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return covering;
+}
 
+/** Remounts per account, so each one starts from its own saved history. */
 export function ChatWidget() {
+  const { user } = useSession();
+  const key = storageKey(user?.id);
+  return <ChatPanel key={key} storageKey={key} />;
+}
+function ChatPanel({ storageKey: key }: { storageKey: string }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([
-    { id: 0, role: "assistant", reply: { kind: "text", text: "Hi, I'm Sphere, your event assistant. Ask me to find events, check your bookings or cancel one." } },
-  ]);
+  // On the server localStorage is missing and this returns the greeting; the panel is closed then anyway
+  const [msgs, setMsgs] = useState<Msg[]>(() => loadHistory(key));
   const listRef = useRef<HTMLDivElement>(null);
-  const nextId = useRef(1);
-
+  const nextId = useRef(Math.max(0, ...msgs.map((m) => m.id)) + 1);
+  const covering = useCovering();
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(msgs.slice(-MAX_KEPT)));
+    } catch {
+      // storage full or blocked: the chat still works, it just isn't kept
+    }
+  }, [msgs, key]);
+  function clearHistory() {
+    nextId.current = 1;
+    setMsgs([greeting()]);
+  }
   useLayoutEffect(() => () => setOpen(false), []);
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -64,7 +134,12 @@ export function ChatWidget() {
     <>
       <motion.button
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-5 right-5 z-[80] grid size-14 place-items-center rounded-full bg-primary text-primary-fg shadow-xl shadow-primary/30"
+        className={cn(
+          "fixed bottom-5 right-5 z-[80] grid size-14 place-items-center rounded-full bg-primary text-primary-fg shadow-xl shadow-primary/30 transition-[opacity,scale] duration-200",
+          covering && !open && "pointer-events-none scale-50 opacity-0",
+        )}
+        aria-hidden={covering && !open ? true : undefined}
+        tabIndex={covering && !open ? -1 : undefined}
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
         aria-label={open ? "Close assistant" : "Open assistant"}
@@ -90,9 +165,14 @@ export function ChatWidget() {
             <header className="flex items-center gap-3 bg-gradient-to-r from-primary to-sky p-4 text-white">
               <span className="grid size-10 place-items-center rounded-full bg-white/20"><Bot className="size-5" /></span>
               <div className="flex-1">
-                <p className="font-semibold">Sphere assistant</p>
+                <p className="font-semibold">Elite assistant</p>
                 <p className="text-xs text-white/80">Finds events and manages your bookings</p>
               </div>
+              {msgs.length > 1 && (
+                <button onClick={clearHistory} className="grid size-9 place-items-center rounded-full hover:bg-white/15" aria-label="Clear chat history" title="Clear chat history">
+                  <RotateCcw className="size-4" />
+                </button>
+              )}
             </header>
 
             <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">

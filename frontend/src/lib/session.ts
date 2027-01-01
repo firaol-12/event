@@ -49,6 +49,12 @@ export const session = {
   },
   async signOut() {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined);
+    // Saved assistant chats can mention bookings, so they don't outlive the session on this browser
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith("chat:") && k !== "chat:guest") localStorage.removeItem(k);
+    } catch {
+      // storage blocked: nothing was saved
+    }
     set({ user: null });
   },
   demoLogin(role: Role) {

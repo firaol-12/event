@@ -75,7 +75,7 @@ export function HeroSlider({ events }: { events: EventItem[] }) {
       ))}
 
       {/* Phone: Prev / Next under the card */}
-      <div className="mx-auto flex w-[var(--w)] items-center justify-between px-1 text-sm font-semibold md:hidden">
+      <div data-chat-avoid className="mx-auto flex w-[var(--w)] items-center justify-between px-1 text-sm font-semibold md:hidden">
         <button onClick={() => go(-1)} className="flex items-center gap-1 py-2" aria-label={t("slider.prevEvent")}>
           <ChevronLeft className="size-4" /> {t("slider.prev")}
         </button>
