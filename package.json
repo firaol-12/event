@@ -17,6 +17,8 @@
     "db:seed": "npm run db:seed -w backend",
     "test:backend": "npm run test:e2e -w backend",
     "test:frontend": "npm run test -w frontend",
-    "test:frontend:e2e": "npm run test:e2e -w frontend"
+    "test:frontend:e2e": "npm run test:e2e -w frontend",
+    "build:frontend": "npm run build -w shared && npm run build -w frontend",
+    "build:backend": "npm run build -w shared && npm run build -w backend"
   }
 }
