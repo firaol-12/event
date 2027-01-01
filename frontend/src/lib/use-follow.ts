@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { FollowState } from "@eventsphere/shared";
+import type { FollowState } from "@/shared";
 import { api } from "./api";
 import { useSession } from "./session";
 /**

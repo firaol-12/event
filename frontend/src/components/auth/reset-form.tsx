@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { passwordSchema, resetPasswordSchema, type SessionUser } from "@eventsphere/shared";
+import { passwordSchema, resetPasswordSchema, type SessionUser } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { PasswordField, fieldErrors } from "./field";
 import { api, ApiRequestError } from "@/lib/api";

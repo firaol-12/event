@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { dayKey, formatDate, formatMonthYear, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

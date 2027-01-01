@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { CalendarCheck, Clock, Coins, Pencil, Plus, ScanLine, Ticket, XCircle } from "lucide-react";
-import type { OrganizerEventRow, OrganizerOverview } from "@eventsphere/shared";
+import type { OrganizerEventRow, OrganizerOverview } from "@/shared";
 import { Button, LinkButton } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
 import { useSession } from "@/lib/session";

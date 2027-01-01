@@ -2,7 +2,7 @@
 // The signed-in user, loaded once from GET /api/auth/me and shared by every component.
 // The session itself is an httpOnly cookie the browser can't read; this is only a view of it.
 import { useSyncExternalStore } from "react";
-import type { Role, SessionUser } from "@eventsphere/shared";
+import type { Role, SessionUser } from "@/shared";
 import { api } from "./api";
 
 interface State {

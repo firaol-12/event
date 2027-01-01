@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, BadgeCheck, CalendarDays, MapPin, X } from "lucide-react";
 import { useFollow, type FollowControl } from "@/lib/use-follow";
-import type { EventItem, Organizer } from "@eventsphere/shared";
+import type { EventItem, Organizer } from "@/shared";
 import { LinkButton } from "@/components/ui/button";
 import { compactNumber, formatDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/cn";

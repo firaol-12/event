@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { OrganizerEventDetail } from "@eventsphere/shared";
+import type { OrganizerEventDetail } from "@/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { EventForm } from "./event-form";
 export function EditEvent({ id }: { id: string }) {

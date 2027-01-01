@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CreditCard, FlaskConical, Loader2 } from "lucide-react";
-import type { BookingView } from "@eventsphere/shared";
+import type { BookingView } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { TicketFrame } from "@/components/ui/ticket-frame";
 import { api, ApiRequestError } from "@/lib/api";

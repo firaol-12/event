@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, Clock } from "lucide-react";
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { LinkButton } from "@/components/ui/button";
 import { CategoryName } from "./event-row";
 import { formatDate, formatPrice, formatTime } from "@/lib/format";

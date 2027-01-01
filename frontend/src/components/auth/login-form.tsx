@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LayoutDashboard, ShieldCheck, User } from "lucide-react";
-import { loginSchema, type Role, type SessionUser } from "@eventsphere/shared";
+import { loginSchema, type Role, type SessionUser } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Field, PasswordField, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";

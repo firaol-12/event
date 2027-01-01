@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CheckCircle2, Loader2, Mail, Send } from "lucide-react";
-import { newsletterSubscribeSchema } from "@eventsphere/shared";
+import { newsletterSubscribeSchema } from "@/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
 /** Footer newsletter sign-up in a horizontal ticket. Double opt-in: the emailed link confirms it. */

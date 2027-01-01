@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, CalendarDays, CreditCard, Loader2, MapPin, Minus, Plus, ShieldCheck, Timer } from "lucide-react";
-import { MAX_TICKETS_PER_BOOKING, bookingSchema, type BookingView, type CheckoutResult, type EventItem } from "@eventsphere/shared";
+import { MAX_TICKETS_PER_BOOKING, bookingSchema, type BookingView, type CheckoutResult, type EventItem } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { TicketFrame } from "@/components/ui/ticket-frame";
 import { api, ApiRequestError } from "@/lib/api";

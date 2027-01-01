@@ -3,7 +3,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
-import type { EventItem, Organizer, Review } from "@eventsphere/shared";
+import type { EventItem, Organizer, Review } from "@/shared";
 import { api, ApiRequestError } from "./api";
 
 async function cached<T>(path: string, tag: string): Promise<T> {

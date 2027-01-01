@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, Ban, ChevronLeft, ChevronRight, Search, Shield, ShieldOff, Undo2 } from "lucide-react";
-import type { AdminUser, AdminUserPage, Role } from "@eventsphere/shared";
+import type { AdminUser, AdminUserPage, Role } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
 import { useSession } from "@/lib/session";

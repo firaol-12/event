@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { Lock } from "lucide-react";
-import type { Role } from "@eventsphere/shared";
+import type { Role } from "@/shared";
 import { LinkButton } from "@/components/ui/button";
 import { useSession } from "@/lib/session";
 

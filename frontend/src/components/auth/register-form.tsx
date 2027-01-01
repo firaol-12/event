@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Building2, User } from "lucide-react";
-import { registerSchema } from "@eventsphere/shared";
+import { registerSchema } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Field, PasswordField, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";

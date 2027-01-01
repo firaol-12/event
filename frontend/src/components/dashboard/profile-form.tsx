@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Camera, ImagePlus, Loader2 } from "lucide-react";
-import { CITIES, organizerProfileSchema, type Organizer, type OrganizerOverview } from "@eventsphere/shared";
+import { CITIES, organizerProfileSchema, type Organizer, type OrganizerOverview } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { InitialAvatar } from "@/components/ui/avatar";
 import { Field, fieldErrors } from "@/components/auth/field";

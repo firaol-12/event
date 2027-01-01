@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, CalendarPlus, CheckCheck, Clock, Mail, ReceiptText, ShieldCheck, Ticket } from "lucide-react";
-import type { NotificationItem, NotificationKind, NotificationList } from "@eventsphere/shared";
+import type { NotificationItem, NotificationKind, NotificationList } from "@/shared";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

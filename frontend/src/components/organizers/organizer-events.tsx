@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { TicketGrid } from "@/components/events/ticket-card";
 import { cn } from "@/lib/cn";
 

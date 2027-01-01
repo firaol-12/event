@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Languages, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, Ticket, X } from "lucide-react";
-import type { SessionUser } from "@eventsphere/shared";
+import type { SessionUser } from "@/shared";
 import { Logo } from "./logo";
 import { ThemeSwitchRow, ThemeToggle } from "./theme-toggle";
 import { LinkButton } from "@/components/ui/button";

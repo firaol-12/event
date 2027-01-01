@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 import { CalendarDays, CheckCircle2, Loader2, MapPin, PartyPopper, Ticket as TicketIcon, X } from "lucide-react";
-import type { BookingView } from "@eventsphere/shared";
+import type { BookingView } from "@/shared";
 import { Button, LinkButton } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
 import { useSession } from "@/lib/session";

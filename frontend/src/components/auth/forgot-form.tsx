@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MailCheck } from "lucide-react";
-import { forgotPasswordSchema } from "@eventsphere/shared";
+import { forgotPasswordSchema } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "./field";
 import { HumanCheck } from "./human-check";

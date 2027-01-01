@@ -3,7 +3,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, Loader2, Send, X } from "lucide-react";
-import { organizerMessageSchema } from "@eventsphere/shared";
+import { organizerMessageSchema } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
 import { useSession } from "@/lib/session";

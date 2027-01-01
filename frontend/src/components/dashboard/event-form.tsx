@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, Sparkles } from "lucide-react";
-import { eventFormSchema, type OrganizerEventDetail, type PosterReading } from "@eventsphere/shared";
+import { eventFormSchema, type OrganizerEventDetail, type PosterReading } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { Field, fieldErrors } from "@/components/auth/field";
 import { CATEGORIES, CITIES } from "@/lib/data";

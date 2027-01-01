@@ -9,7 +9,7 @@ import {
   deleteAccountSchema,
   profileSchema,
   type SessionUser,
-} from "@eventsphere/shared";
+} from "@/shared";
 import { Button } from "@/components/ui/button";
 import { TicketFrame } from "@/components/ui/ticket-frame";
 import { Field, PasswordField, fieldErrors } from "@/components/auth/field";

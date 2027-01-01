@@ -1,7 +1,7 @@
 // One fetch helper for the browser and the server.
 // Browser: same-origin /api (proxied to the API by next.config rewrites), cookies included.
 // Server: straight to API_URL.
-import type { ApiError } from "@eventsphere/shared";
+import type { ApiError } from "@/shared";
 
 export class ApiRequestError extends Error {
   constructor(

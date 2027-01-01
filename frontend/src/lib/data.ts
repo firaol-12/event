@@ -1,5 +1,5 @@
 // UI constants. Events, organizers and reviews come from the API (see server-data.ts).
-export { CATEGORIES, CITIES } from "@eventsphere/shared";
+export { CATEGORIES, CITIES } from "@/shared";
 
 export const img = (id: string, w = 800) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;

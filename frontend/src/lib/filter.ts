@@ -1,4 +1,4 @@
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 
 export interface EventFilters {
   q?: string;

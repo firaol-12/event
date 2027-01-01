@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { LinkButton } from "@/components/ui/button";
 import { CATEGORIES } from "@/lib/data";
 import { formatDay, formatMonth, formatPrice, formatTime, formatYear } from "@/lib/format";

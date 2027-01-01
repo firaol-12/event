@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Mail, MailOpen, Reply } from "lucide-react";
-import type { OrganizerMessage } from "@eventsphere/shared";
+import type { OrganizerMessage } from "@/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/cn";

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bot, LifeBuoy, MessageCircle, RotateCcw, Send, X } from "lucide-react";
-import type { AgentReply } from "@eventsphere/shared";
+import type { AgentReply } from "@/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/format";
 import { useSession } from "@/lib/session";

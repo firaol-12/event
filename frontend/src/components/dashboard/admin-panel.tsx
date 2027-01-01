@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Building2, CalendarDays, Check, Ticket, Users, X } from "lucide-react";
-import type { AdminOverview, Organizer, OrganizerStatus } from "@eventsphere/shared";
+import type { AdminOverview, Organizer, OrganizerStatus } from "@/shared";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";

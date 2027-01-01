@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { CheckCircle2, LifeBuoy, Mail, RotateCcw } from "lucide-react";
-import type { SupportRequestItem } from "@eventsphere/shared";
+import type { SupportRequestItem } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/format";

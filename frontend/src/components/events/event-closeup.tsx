@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft, BadgeCheck, CalendarDays, Check, Clock, Heart, IdCard, MapPin, Pause, Play, Share2, Star, Ticket, Users,
 } from "lucide-react";
-import type { EventItem, Organizer, Review } from "@eventsphere/shared";
+import type { EventItem, Organizer, Review } from "@/shared";
 import { TicketGrid } from "./ticket-card";
 import { OrganizerSheet } from "@/components/organizers/organizer-sheet";
 import { useFollow } from "@/lib/use-follow";

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { LayoutGrid, List, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
 import { EventRow } from "./event-row";
 import { TicketGrid } from "./ticket-card";
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { CATEGORIES, CITIES } from "@/lib/data";
 import { filterEvents } from "@/lib/filter";
 import { cn } from "@/lib/cn";

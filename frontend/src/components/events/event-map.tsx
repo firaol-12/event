@@ -4,7 +4,7 @@ import L from "leaflet";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { formatDate, formatPrice } from "@/lib/format";
 
 

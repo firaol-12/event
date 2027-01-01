@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowLeft, Loader2, MailCheck, XCircle } from "lucide-react";
-import type { SessionUser } from "@eventsphere/shared";
+import type { SessionUser } from "@/shared";
 import { Button } from "@/components/ui/button";
 import { api, ApiRequestError } from "@/lib/api";
 import { session } from "@/lib/session";

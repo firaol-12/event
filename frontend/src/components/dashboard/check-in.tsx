@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, CameraOff, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { CheckInResult, RecentTicket } from "@eventsphere/shared";
+import type { CheckInResult, RecentTicket } from "@/shared";
 import { api, ApiRequestError } from "@/lib/api";
 
 

@@ -1,4 +1,4 @@
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { EventRow } from "@/components/events/event-row";
 import { LinkButton } from "@/components/ui/button";
 import { T } from "@/lib/i18n";

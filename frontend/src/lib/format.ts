@@ -1,4 +1,4 @@
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 
 // A fixed time zone keeps server and browser output identical (no hydration mismatch).
 const TZ = "Africa/Addis_Ababa";

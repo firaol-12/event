@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { EventItem } from "@eventsphere/shared";
+import type { EventItem } from "@/shared";
 import { TicketCard } from "@/components/events/ticket-card";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

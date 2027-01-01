@@ -1,24 +1,10 @@
 {
-  "name": "eventsphere",
+  "name": "elite-events",
   "private": true,
-  "workspaces": [
-    "frontend",
-    "backend",
-    "shared"
-  ],
   "scripts": {
-    "postinstall": "npm run build -w shared",
-    "dev:frontend": "npm run dev -w frontend",
-    "dev:backend": "npm run start:dev -w backend",
-    "build": "npm run build -w shared && npm run build -w backend && npm run build -w frontend",
-    "lint": "npm run lint --workspaces --if-present",
-    "db:start": "npm run db:start -w backend",
-    "db:migrate": "npm run db:migrate -w backend",
-    "db:seed": "npm run db:seed -w backend",
-    "test:backend": "npm run test:e2e -w backend",
-    "test:frontend": "npm run test -w frontend",
-    "test:frontend:e2e": "npm run test:e2e -w frontend",
-    "build:frontend": "npm run build -w shared && npm run build -w frontend",
-    "build:backend": "npm run build -w shared && npm run build -w backend"
+    "dev:client": "cd frontend && npm run dev",
+    "dev:server": "cd backend && npm run start:dev",
+    "build:client": "cd frontend && npm install && npm run build",
+    "build:server": "cd backend && npm install && npm run build"
   }
 }
