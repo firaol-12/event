@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 test("a customer books a free event, sees the QR ticket, then cancels it", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "Customer" }).click();

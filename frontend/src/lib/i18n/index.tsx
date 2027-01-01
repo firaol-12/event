@@ -1,8 +1,10 @@
 "use client";
-// Interface language: English, Amharic or Afaan Oromo. The choice lives in localStorage (and a
-// cookie for later server use). Server HTML is English; the chosen language applies on hydration.
+// Interface language: English, Amharic or Afaan Oromo. With cookie consent for preferences the
+// choice is kept in localStorage (and a cookie); without it, it lasts until the tab is closed.
+// Server HTML is English; the chosen language applies on hydration.
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { messages, type MessageKey } from "./messages";
+import { preferencesAllowed } from "@/lib/consent";
 
 export const LANGS = [
   { id: "en", label: "English", short: "EN" },
@@ -16,7 +18,8 @@ const listeners = new Set<() => void>();
 const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.id === v);
 function read(): Lang {
   try {
-    const v = localStorage.getItem(KEY);
+    // Without consent, nothing is read back from an earlier visit; the tab keeps its own choice
+    const v = preferencesAllowed() ? localStorage.getItem(KEY) : sessionStorage.getItem(KEY);
     return isLang(v) ? v : "en";
   } catch {
     return "en";
@@ -45,11 +48,16 @@ function snapshot(): Lang {
 export function setLang(lang: Lang) {
   current = lang;
   try {
-    localStorage.setItem(KEY, lang);
+    if (preferencesAllowed()) {
+      localStorage.setItem(KEY, lang);
+      document.cookie = `${KEY}=${lang}; path=/; max-age=31536000; samesite=lax`;
+    } else {
+      // Only for this tab, gone when it closes
+      sessionStorage.setItem(KEY, lang);
+    }
   } catch {
-    // private mode: the choice lasts for this page only
+    // storage blocked: the choice lasts for this page only
   }
-  document.cookie = `${KEY}=${lang}; path=/; max-age=31536000; samesite=lax`;
   document.documentElement.lang = lang;
   listeners.forEach((l) => l());
 }

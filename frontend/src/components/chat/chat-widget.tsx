@@ -8,6 +8,7 @@ import type { AgentReply } from "@eventsphere/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { preferencesAllowed, useConsent } from "@/lib/consent";
 import { cn } from "@/lib/cn";
 
 type Msg = { id: number; role: "user" | "assistant"; reply?: AgentReply; text?: string; resolved?: boolean };
@@ -23,6 +24,7 @@ const greeting = (): Msg => ({
 const storageKey = (userId: string | undefined) => `chat:${userId ?? "guest"}`;
 function loadHistory(key: string): Msg[] {
   try {
+    if (!preferencesAllowed()) return [greeting()];
     const raw = JSON.parse(localStorage.getItem(key) ?? "null") as Msg[] | null;
     if (!Array.isArray(raw) || !raw.length) return [greeting()];
     // A cancel question from an earlier visit may be out of date, so it can't be answered any more
@@ -83,13 +85,16 @@ function ChatPanel({ storageKey: key }: { storageKey: string }) {
   const listRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(Math.max(0, ...msgs.map((m) => m.id)) + 1);
   const covering = useCovering();
+  const keep = useConsent()?.preferences === true;
   useEffect(() => {
+    // Chat history is a preference: kept only with consent
+    if (!keep) return;
     try {
       localStorage.setItem(key, JSON.stringify(msgs.slice(-MAX_KEPT)));
     } catch {
       // storage full or blocked: the chat still works, it just isn't kept
     }
-  }, [msgs, key]);
+  }, [msgs, key, keep]);
   function clearHistory() {
     nextId.current = 1;
     setMsgs([greeting()]);

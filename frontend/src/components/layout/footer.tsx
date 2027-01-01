@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "./logo";
 import { T } from "@/lib/i18n";
+import { CookieSettingsLink } from "./cookie-settings-link";
 import type { MessageKey } from "@/lib/i18n/messages";
 const cols: { title: MessageKey; links: [MessageKey, string][] }[] = [
   { title: "footer.discover", links: [["nav.events", "/events"], ["nav.organizers", "/organizers"], ["footer.mapView", "/events?view=map"]] },
@@ -34,7 +35,7 @@ export function Footer() {
         ))}
       </div>
       <div className="border-t border-line py-5 text-center text-xs text-muted">
-        <T k="footer.copy" />
+        <T k="footer.copy" /> · <CookieSettingsLink className="underline-offset-4 hover:text-fg hover:underline" />
       </div>
     </footer>
   );

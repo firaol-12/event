@@ -1,6 +1,20 @@
 // Interface text in English, Amharic (am) and Afaan Oromo (om). English is the source; the
 // other two must have every key (TypeScript checks it). {name} parts are filled in by t().
 const en = {
+  "cookie.title": "Allow cookies?",
+  "cookie.text": "Some cookies are needed to sign you in and keep the site secure. With your permission we also remember your language, theme and assistant chat on this device.",
+  "cookie.noTracking": "No advertising or tracking cookies.",
+  "cookie.allow": "Allow all cookies",
+  "cookie.necessary": "Only necessary",
+  "cookie.customize": "Choose",
+  "cookie.save": "Save my choices",
+  "cookie.necessaryTitle": "Necessary",
+  "cookie.necessaryText": "Sign-in, the Google sign-in check, the Cloudflare security check and this choice.",
+  "cookie.always": "Always on",
+  "cookie.prefsTitle": "Preferences",
+  "cookie.prefsText": "Remember your language, light or dark theme and assistant chat history.",
+  "cookie.settings": "Cookie settings",
+  "cookie.close": "Close cookie settings",
   "cat.music": "Music",
   "cat.tech": "Tech",
   "cat.food": "Food & Drink",
@@ -200,6 +214,20 @@ export type MessageKey = keyof typeof en;
 type Catalog = Record<MessageKey, string>;
 
 const am: Catalog = {
+  "cookie.title": "ኩኪዎችን ይፈቅዳሉ?",
+  "cookie.text": "እርስዎን ለማስገባት እና ድረ-ገጹን ደህንነቱ የተጠበቀ ለማድረግ አንዳንድ ኩኪዎች ያስፈልጋሉ። በፈቃድዎ ቋንቋዎን፣ ገጽታዎን እና ከረዳቱ ጋር ያደረጉትን ውይይት በዚህ መሣሪያ ላይ እናስታውሳለን።",
+  "cookie.noTracking": "የማስታወቂያ ወይም የመከታተያ ኩኪዎች የሉም።",
+  "cookie.allow": "ሁሉንም ኩኪዎች ፍቀድ",
+  "cookie.necessary": "አስፈላጊዎቹን ብቻ",
+  "cookie.customize": "ምረጥ",
+  "cookie.save": "ምርጫዎቼን አስቀምጥ",
+  "cookie.necessaryTitle": "አስፈላጊ",
+  "cookie.necessaryText": "መግቢያ፣ የGoogle መግቢያ ማረጋገጫ፣ የCloudflare የደህንነት ፍተሻ እና ይህ ምርጫ።",
+  "cookie.always": "ሁልጊዜ በርቷል",
+  "cookie.prefsTitle": "ምርጫዎች",
+  "cookie.prefsText": "ቋንቋዎን፣ ብሩህ ወይም ጨለማ ገጽታዎን እና የረዳቱን የውይይት ታሪክ ያስታውሳል።",
+  "cookie.settings": "የኩኪ ቅንብሮች",
+  "cookie.close": "የኩኪ ቅንብሮችን ዝጋ",
   "cat.music": "ሙዚቃ",
   "cat.tech": "ቴክኖሎጂ",
   "cat.food": "ምግብ እና መጠጥ",
@@ -397,6 +425,20 @@ const am: Catalog = {
 };
 
 const om: Catalog = {
+  "cookie.title": "Kuukiiwwan ni eeyyamtaa?",
+  "cookie.text": "Si seensisuu fi marsariitii nageenya eeguuf kuukiiwwan tokko tokko barbaachisu. Eeyyama keetiin afaan, haala ifaa fi haasaa gargaaraa waliin goote meeshaa kana irratti ni yaadanna.",
+  "cookie.noTracking": "Kuukiin beeksisaa ykn hordoffii hin jiru.",
+  "cookie.allow": "Kuukiiwwan hunda eeyyami",
+  "cookie.necessary": "Kan barbaachisan qofa",
+  "cookie.customize": "Filadhu",
+  "cookie.save": "Filannoo koo olkaa'i",
+  "cookie.necessaryTitle": "Barbaachisaa",
+  "cookie.necessaryText": "Seensa, mirkaneessa seensa Google, qorannoo nageenyaa Cloudflare fi filannoo kana.",
+  "cookie.always": "Yeroo hunda banaa",
+  "cookie.prefsTitle": "Filannoo",
+  "cookie.prefsText": "Afaan kee, haala ifaa ykn dukkanaa fi seenaa haasaa gargaaraa ni yaadata.",
+  "cookie.settings": "Qindaa'ina kuukii",
+  "cookie.close": "Qindaa'ina kuukii cufi",
   "cat.music": "Muuziqaa",
   "cat.tech": "Teeknoolojii",
   "cat.food": "Nyaataa fi Dhugaatii",
