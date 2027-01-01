@@ -19,7 +19,8 @@ export interface Organizer {
   name: string;
   handle: string;
   status: OrganizerStatus;
-  avatarUrl: string;
+  /** null = no picture; the site shows the first letter of the name */
+  avatarUrl: string | null;
   coverUrl: string;
   bio: string;
   city: string;
@@ -105,7 +106,7 @@ export interface Review {
   id: string;
   eventId: string;
   userName: string;
-  avatarUrl: string;
+  avatarUrl: string | null;
   rating: number;
   comment: string;
 }
@@ -118,7 +119,7 @@ export interface SessionUser {
   name: string;
   email: string;
   role: Role;
-  avatarUrl: string;
+  avatarUrl: string | null;
   emailVerified: boolean;
   /** False for accounts that only sign in with Google */
   hasPassword: boolean;

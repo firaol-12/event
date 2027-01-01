@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Camera, ImagePlus, Loader2 } from "lucide-react";
 import { CITIES, organizerProfileSchema, type Organizer, type OrganizerOverview } from "@eventsphere/shared";
 import { Button } from "@/components/ui/button";
+import { InitialAvatar } from "@/components/ui/avatar";
 import { Field, fieldErrors } from "@/components/auth/field";
 import { api, ApiRequestError, fieldErrorsFrom } from "@/lib/api";
 import { refreshSession } from "@/lib/session";
@@ -79,7 +80,11 @@ export function OrganizerProfileForm() {
         </label>
         <div className="flex items-end gap-4 px-6">
           <label className="group relative -mt-10 block size-24 shrink-0 cursor-pointer overflow-hidden rounded-full ring-4 ring-surface">
-            <Image src={previews.avatar ?? org.avatarUrl} alt="Avatar" fill sizes="96px" className="object-cover" unoptimized={!!previews.avatar} />
+            {previews.avatar ?? org.avatarUrl ? (
+              <Image src={(previews.avatar ?? org.avatarUrl)!} alt="Avatar" fill sizes="96px" className="object-cover" unoptimized={!!previews.avatar} />
+            ) : (
+              <InitialAvatar name={org.name} size={96} />
+            )}
             <span className="absolute inset-0 grid place-items-center bg-black/40 text-white opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
               <Camera className="size-5" />
             </span>

@@ -39,7 +39,7 @@ async function OrganizerGrid() {
                     <Image src={o.coverUrl} alt="" fill sizes="(max-width: 640px) 90vw, 380px" className="object-cover transition duration-700 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                     <span className="absolute bottom-3 left-4 flex items-center gap-2 text-white">
-                      <Avatar src={o.avatarUrl} alt={o.name} size={52} ring />
+                      <Avatar src={o.avatarUrl} name={o.name} size={52} ring />
                       <span className="flex items-center gap-1 text-xs font-semibold"><MapPin className="size-3.5" /> {o.city}</span>
                     </span>
                   </>

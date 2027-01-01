@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8b91ed4d-7547-4484-b31c-3a7440bf2400",
+  "prevIds": [
+    "e0c67b93-a6db-4426-8259-9531cd2dfbb0"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "organizers",
+        "avatar_url"
+      ],
+      "writes": [
+        "s|colprop|public.organizers.avatar_url.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.organizers",
+        "n|sch|public",
+        "n|col|public.organizers.avatar_url"
+      ],
+      "sqlHash": "c33a97bcb14bf2d7"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "reviews",
+        "avatar_url"
+      ],
+      "writes": [
+        "s|colprop|public.reviews.avatar_url.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.reviews",
+        "n|sch|public",
+        "n|col|public.reviews.avatar_url"
+      ],
+      "sqlHash": "ceb55ec98a25ce0e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"organizers\",\"avatar_url\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"reviews\",\"avatar_url\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

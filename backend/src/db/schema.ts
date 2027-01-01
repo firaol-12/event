@@ -87,7 +87,8 @@ export const organizers = pgTable(
     name: text().notNull(),
     handle: text().notNull(),
     status: organizerStatusEnum().notNull().default('pending'),
-    avatarUrl: text('avatar_url').notNull(),
+    /** Null = no picture (the site shows the first letter) */
+    avatarUrl: text('avatar_url'),
     coverUrl: text('cover_url').notNull(),
     bio: text().notNull().default(''),
     city: text().notNull(),
@@ -160,7 +161,7 @@ export const reviews = pgTable(
     /** Null for seeded reviews */
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     userName: text('user_name').notNull(),
-    avatarUrl: text('avatar_url').notNull(),
+    avatarUrl: text('avatar_url'),
     rating: integer().notNull(),
     comment: text().notNull(),
     createdAt: ts('created_at').notNull().defaultNow(),

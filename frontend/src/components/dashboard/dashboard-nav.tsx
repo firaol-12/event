@@ -26,7 +26,7 @@ export function DashboardNav() {
           href={user.organizerStatus === "approved" ? `/organizers/${user.organizerId}` : "/dashboard"}
           className="mb-2 flex items-center gap-3 rounded-2xl p-3 hover:bg-surface-2"
         >
-          <Avatar src={user.avatarUrl} alt="" size={40} ring />
+          <Avatar src={user.avatarUrl} name={user.name} alt="" size={40} ring />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{user.name}</p>
             <p className="text-xs text-muted">Organizer portal{user.organizerStatus === "pending" ? " · pending approval" : ""}</p>

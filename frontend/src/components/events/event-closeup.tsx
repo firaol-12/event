@@ -133,7 +133,7 @@ export function EventCloseup({ event, organizer, organizerEvents, reviews, relat
                 <motion.span layoutId={layoutId} className="relative block rounded-full p-[3px]">
                   <span className="story-ring absolute inset-0 animate-spin-slow rounded-full" />
                   <span className="relative block rounded-full bg-surface p-[2px]">
-                    <Image src={organizer.avatarUrl} alt="" width={42} height={42} className="size-[42px] rounded-full object-cover" />
+                    <Avatar src={organizer.avatarUrl} name={organizer.name} alt="" size={42} />
                   </span>
                 </motion.span>
               )}
@@ -249,7 +249,7 @@ function Reviews({ eventId, reviews }: { eventId: string; reviews: Review[] }) {
         <AnimatePresence initial={false}>
           {list.map((r) => (
             <motion.li key={r.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="flex gap-3">
-              <Avatar src={r.avatarUrl} alt="" size={36} />
+              <Avatar src={r.avatarUrl} name={r.userName} alt="" size={36} />
               <div>
                 <p className="text-sm">
                   <span className="font-semibold">{r.userName}</span>{" "}

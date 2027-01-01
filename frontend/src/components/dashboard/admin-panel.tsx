@@ -94,7 +94,7 @@ export function AdminPanel() {
         <ul className="mt-4 divide-y divide-line">
           {list.map((o) => (
             <motion.li layout key={o.id} className="flex flex-wrap items-center gap-4 py-4">
-              <Avatar src={o.avatarUrl} alt="" size={44} />
+              <Avatar src={o.avatarUrl} name={o.name} alt="" size={44} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{o.name}</p>
                 <p className="truncate text-xs text-muted">@{o.handle} · {o.city}{o.bio ? ` · ${o.bio}` : ""}</p>

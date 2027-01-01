@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { Avatar } from "@/components/ui/avatar";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -92,7 +93,7 @@ export function OrganizerSheet({
               <motion.div layoutId={layoutId} className="relative rounded-full p-[4px]" transition={{ type: "spring", damping: 22, stiffness: 200 }}>
                 <span className="story-ring absolute inset-0 animate-spin-slow rounded-full" />
                 <span className="relative block rounded-full bg-surface p-[3px]">
-                  <Image src={organizer.avatarUrl} alt={organizer.name} width={104} height={104} className="size-[104px] rounded-full object-cover" />
+                  <Avatar src={organizer.avatarUrl} name={organizer.name} size={104} />
                 </span>
               </motion.div>
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>

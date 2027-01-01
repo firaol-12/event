@@ -36,7 +36,7 @@ async function OrganizerContent({ params }: Pick<PageProps<"/organizers/[id]">, 
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
       </div>
       <div className="-mt-16 flex flex-col items-center text-center">
-        <Avatar src={o.avatarUrl} alt={o.name} size={120} ring />
+        <Avatar src={o.avatarUrl} name={o.name} size={120} ring />
         <h1 className="mt-3 flex items-center gap-2 text-3xl font-extrabold tracking-tight">
           {o.name} {o.verified && <BadgeCheck className="size-6 text-sky" aria-label="Verified" />}
         </h1>

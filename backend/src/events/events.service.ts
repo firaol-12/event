@@ -6,7 +6,6 @@ import type { Database } from '../db/database.js';
 import { bookings, eventMedia, events, organizers, reviews } from '../db/schema.js';
 import { shortId } from '../common/crypto.js';
 import type { AuthUser } from '../common/auth.decorators.js';
-import { DEFAULT_AVATAR } from '../db/seed-data.js';
 import { toEventItem, toOrganizer } from './event.mapper.js';
 
 /** Statuses anyone may see. Drafts are visible only in the organizer portal. */
@@ -64,7 +63,7 @@ export class EventsService {
         eventId,
         userId: user.id,
         userName: rest.length ? `${first} ${rest[0][0]}.` : first,
-        avatarUrl: user.avatarUrl ?? DEFAULT_AVATAR,
+        avatarUrl: user.avatarUrl,
         rating: input.rating,
         comment: input.comment,
       })

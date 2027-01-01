@@ -9,7 +9,7 @@ import type { Database } from '../db/database.js';
 import { emailTokens, organizers, users } from '../db/schema.js';
 import { hashPassword, randomToken, sha256, shortId, verifyPassword } from '../common/crypto.js';
 import { MailService } from '../mail/mail.service.js';
-import { DEFAULT_AVATAR, DEFAULT_COVER, DEMO_EMAILS } from '../db/seed-data.js';
+import { DEFAULT_COVER, DEMO_EMAILS } from '../db/seed-data.js';
 import type { GoogleProfile } from './google.service.js';
 import { SessionService } from './session.service.js';
 import { TurnstileService } from './turnstile.service.js';
@@ -62,7 +62,7 @@ export class AuthService {
             name: orgName,
             handle: `${base}${shortId(4)}`,
             status: 'pending',
-            avatarUrl: DEFAULT_AVATAR,
+            avatarUrl: null,
             coverUrl: DEFAULT_COVER,
             city: 'Addis Ababa',
           });
@@ -210,7 +210,7 @@ export class AuthService {
           name: orgName,
           handle: `${base}${shortId(4)}`,
           status: 'pending',
-          avatarUrl: g.picture ?? DEFAULT_AVATAR,
+          avatarUrl: g.picture ?? null,
           coverUrl: DEFAULT_COVER,
           city: 'Addis Ababa',
         });
@@ -244,7 +244,7 @@ export class AuthService {
       name: u.name,
       email: u.email,
       role: u.role,
-      avatarUrl: u.avatarUrl ?? DEFAULT_AVATAR,
+      avatarUrl: u.avatarUrl,
       emailVerified: !!u.emailVerifiedAt,
       hasPassword: !!u.passwordHash,
       ...(row.organizerId ? { organizerId: row.organizerId, organizerStatus: row.organizerStatus! } : {}),

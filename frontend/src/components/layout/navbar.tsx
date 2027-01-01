@@ -172,7 +172,7 @@ function UserArea() {
     <div className="relative ml-1 flex items-center gap-1" ref={ref}>
       <NotificationBell />
       <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="rounded-full">
-        <Avatar src={user.avatarUrl} alt={user.name} size={36} />
+        <Avatar src={user.avatarUrl} name={user.name} size={36} />
       </button>
       <AnimatePresence>
         {open && (
