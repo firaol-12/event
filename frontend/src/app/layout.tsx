@@ -10,6 +10,8 @@ const serif = DM_Serif_Display({ variable: "--font-serif", subsets: ["latin"], w
 export const metadata: Metadata = {
   title: { default: "Elite Events: discover, book, show your QR", template: "%s · Elite Events" },
   description: "Find events near you, check the details and book your seat in a minute.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Elite Events", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
