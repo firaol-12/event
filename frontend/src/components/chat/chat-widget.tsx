@@ -55,11 +55,13 @@ function useCovering() {
     schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
-    const t = setInterval(schedule, 1000); // pages that render the marked element later
+    // Pages stream in and route changes swap content, so re-check whenever the DOM changes
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
-      clearInterval(t);
+      mo.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);

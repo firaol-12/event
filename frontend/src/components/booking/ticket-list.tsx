@@ -140,7 +140,7 @@ export function TicketList() {
                     <span className="absolute -left-3 -top-3 hidden size-6 rounded-full bg-bg sm:block" />
                     <span className="absolute -bottom-3 -left-3 hidden size-6 rounded-full bg-bg sm:block" />
                     <div className="rounded-2xl bg-white p-3">
-                      <QRCodeSVG value={b.ticket.qrToken} size={120} level="M" />
+                      <QRCodeSVG value={b.ticket.qrToken} size={120} level="M" role="img" aria-label={`QR code for ${e.title}`} />
                     </div>
                     {b.ticket.checkedInAt ? (
                       <span className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400"><CheckCircle2 className="size-3.5" /> {t("tickets.checkedIn")}</span>

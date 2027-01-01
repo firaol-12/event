@@ -30,7 +30,7 @@ npm run dev:backend     # API on http://localhost:4000
 npm run dev:frontend    # app on http://localhost:3000
 ```
 
-Production build: `npm run build`. Lint: `npm run lint`. API tests (needs the `eventsphere_test` database): `npm run test:backend`.
+Production build: `npm run build`. Lint: `npm run lint`. API tests (needs the `eventsphere_test` database): `npm run test:backend`. Frontend unit tests: `npm run test:frontend`. Browser tests on laptop and phone sizes (with the site, API and seeded database running): `npm run test:frontend:e2e`.
 
 ## Demo accounts
 
