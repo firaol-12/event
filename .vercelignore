@@ -1,0 +1,12 @@
+backend/
+backend/**
+shared/
+shared/**
+*.md
+.git/
+.github/
+node_modules/
+.cache/
+.env
+.env.*
+!.env.example
