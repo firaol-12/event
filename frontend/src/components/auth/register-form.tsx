@@ -41,7 +41,7 @@ export function RegisterForm() {
     setErrors({});
     setLoading(true);
     try {
-      // The API sends the verification email (Brevo). In development without email it returns the link.
+      // The API sends the verification email (Gmail SMTP). In development without email it returns the link.
       const res = await api<{ email: string; devVerifyUrl?: string }>("/auth/register", { method: "POST", json: parsed.data });
       const q = new URLSearchParams({ email: res.email, type });
       if (res.devVerifyUrl) q.set("dev", res.devVerifyUrl);

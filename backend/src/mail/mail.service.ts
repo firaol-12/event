@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { InjectEnv } from '../config/env.module.js';
 import type { Env } from '../config/env.js';
 
@@ -14,39 +15,59 @@ export interface Mail {
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Sends transactional email through Brevo. Without BREVO_API_KEY, mails are logged instead. */
+/**
+ * Sends transactional email through Gmail SMTP (Nodemailer).
+ * Without SMTP_USER / SMTP_PASS the messages are printed to the log instead.
+ */
 @Injectable()
 export class MailService {
   private readonly log = new Logger(MailService.name);
+  private readonly transporter: Transporter | null;
 
-  constructor(@InjectEnv() private readonly env: Env) {}
+  constructor(@InjectEnv() private readonly env: Env) {
+    if (env.SMTP_USER && env.SMTP_PASS) {
+      this.transporter = nodemailer.createTransport({
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        secure: false,      // STARTTLS upgrade — not SSL on connect
+        requireTLS: true,
+        auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+      });
+    } else {
+      this.transporter = null;
+    }
+  }
 
+  /** True when SMTP credentials are configured. */
   get enabled() {
-    return !!this.env.BREVO_API_KEY;
+    return this.transporter !== null;
   }
 
   async send(mail: Mail): Promise<void> {
-    if (!this.env.BREVO_API_KEY) {
-      const files = mail.attachments?.length ? `\n[attachments: ${mail.attachments.map((a) => a.name).join(', ')}]` : '';
+    if (!this.transporter) {
+      const files = mail.attachments?.length
+        ? `\n[attachments: ${mail.attachments.map((a) => a.name).join(', ')}]`
+        : '';
       this.log.log(`[mail disabled] to=${mail.to.email} subject="${mail.subject}"\n${mail.text}${files}`);
       return;
     }
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'api-key': this.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        sender: { email: this.env.MAIL_FROM_EMAIL, name: this.env.MAIL_FROM_NAME },
-        to: [mail.to],
+    try {
+      await this.transporter.sendMail({
+        from: `"${this.env.MAIL_FROM_NAME}" <${this.env.MAIL_FROM_EMAIL}>`,
+        to: mail.to.name ? `"${mail.to.name}" <${mail.to.email}>` : mail.to.email,
         subject: mail.subject,
-        htmlContent: mail.html,
-        textContent: mail.text,
-        ...(mail.attachments?.length ? { attachment: mail.attachments.map((a) => ({ name: a.name, content: a.content.toString('base64') })) } : {}),
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) {
-      // Never log the API key or the full body; the status is enough to debug.
-      this.log.error(`Brevo responded ${res.status} for "${mail.subject}"`);
+        text: mail.text,
+        html: mail.html,
+        attachments: mail.attachments?.map((a) => ({
+          filename: a.name,
+          content: a.content,
+          contentType: a.name.endsWith('.png') ? 'image/png' : 'application/octet-stream',
+        })),
+      });
+    } catch (err) {
+      // Log only the error code / message — never the SMTP password
+      const detail = err instanceof Error ? err.message.replace(/auth[^)]*\)/gi, 'auth(…)') : String(err);
+      this.log.error(`SMTP send failed for "${mail.subject}" to ${mail.to.email}: ${detail}`);
       throw new Error('Email could not be sent');
     }
   }
@@ -68,6 +89,7 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p>Someone asked to reset the password of your Elite Events account. If it was you, choose a new password here:</p><p><a href="${escape(link)}">Reset password</a></p><p>The link works for 1 hour. If you didn't ask for this, you can ignore this email.</p>`,
     });
   }
+
   confirmNewEmail(to: { email: string; name: string }, link: string) {
     return this.send({
       to,
@@ -76,6 +98,7 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p>Confirm that you want to use this address for your Elite Events account:</p><p><a href="${escape(link)}">Confirm new email</a></p><p>The link works for 24 hours.</p>`,
     });
   }
+
   emailChanged(to: { email: string; name: string }, newEmail: string) {
     return this.send({
       to,
@@ -84,6 +107,7 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p>Your Elite Events account now uses <b>${escape(newEmail)}</b>. If you didn't do this, reply to this email right away.</p>`,
     });
   }
+
   eventCancelled(to: { email: string; name: string }, e: { eventTitle: string; refund: boolean; ticketsUrl: string }) {
     const refund = e.refund ? 'Your payment is being refunded to the card you used. It can take 5 to 10 days to show.' : '';
     return this.send({
@@ -93,6 +117,7 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p>The organizer cancelled <b>${escape(e.eventTitle)}</b>. ${escape(refund)}</p><p><a href="${escape(e.ticketsUrl)}">See your bookings</a></p>`,
     });
   }
+
   eventReminder(to: { email: string; name: string }, e: { eventTitle: string; when: string; venue: string; ticketsUrl: string }) {
     return this.send({
       to,
@@ -101,48 +126,11 @@ export class MailService {
       html: `<p>Hi ${escape(to.name)},</p><p><b>${escape(e.eventTitle)}</b> starts ${escape(e.when)} at ${escape(e.venue)}.</p><p><a href="${escape(e.ticketsUrl)}">Open your QR ticket</a></p>`,
     });
   }
+
   /**
-   * The ticket email. The QR code goes in as a PNG attachment: Gmail and Outlook block
-   * inline data: images, and an attachment also works offline at the door.
+   * The ticket confirmation email. The QR code is attached as a PNG so it works offline
+   * at the door. Gmail and Outlook block inline data: images.
    */
-  newsletterConfirm(email: string, links: { confirm: string; unsubscribe: string }) {
-    return this.send({
-      to: { email },
-      subject: 'Confirm your Elite Events newsletter',
-      text: `Hi,\n\nConfirm that you want event news from Elite Events:\n${links.confirm}\n\nIf you didn't sign up, ignore this email and nothing happens.\nUnsubscribe at any time: ${links.unsubscribe}`,
-      html: `<p>Hi,</p><p>Confirm that you want event news from Elite Events:</p><p><a href="${escape(links.confirm)}">Confirm my subscription</a></p><p>If you didn't sign up, ignore this email and nothing happens.</p><p style="font-size:12px;color:#666"><a href="${escape(links.unsubscribe)}">Unsubscribe</a></p>`,
-    });
-  }
-  newsletterWelcome(email: string, links: { events: string; unsubscribe: string }) {
-    return this.send({
-      to: { email },
-      subject: "You're subscribed to Elite Events",
-      text: `You're subscribed. We'll write when new events go on sale.\nSee what's on now: ${links.events}\n\nUnsubscribe at any time: ${links.unsubscribe}`,
-      html: `<p>You're subscribed. We'll write when new events go on sale.</p><p><a href="${escape(links.events)}">See what's on now</a></p><p style="font-size:12px;color:#666"><a href="${escape(links.unsubscribe)}">Unsubscribe</a></p>`,
-    });
-  }
-  /**
-   * Keeps the optional Brevo contact list in step with the newsletter, so campaigns can be
-   * sent from Brevo. Failures are logged, never thrown: the subscription itself is already saved.
-   */
-  async syncNewsletterContact(email: string, subscribed: boolean) {
-    const listId = this.env.BREVO_NEWSLETTER_LIST_ID;
-    if (!this.env.BREVO_API_KEY || !listId) return;
-    const [url, body] = subscribed
-      ? ['https://api.brevo.com/v3/contacts', { email, listIds: [listId], updateEnabled: true }]
-      : [`https://api.brevo.com/v3/contacts/lists/${listId}/contacts/remove`, { emails: [email] }];
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'api-key': this.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) this.log.error(`Brevo contact ${subscribed ? 'add' : 'remove'} answered ${res.status}`);
-    } catch (err) {
-      this.log.error(`Brevo contact ${subscribed ? 'add' : 'remove'} failed: ${(err as Error).message}`);
-    }
-  }
   bookingConfirmed(
     to: { email: string; name: string },
     b: { eventTitle: string; quantity: number; ticketsUrl: string; when: string; venue: string; qrToken: string; qrPng: Buffer },
@@ -157,4 +145,31 @@ export class MailService {
     });
   }
 
+  newsletterConfirm(email: string, links: { confirm: string; unsubscribe: string }) {
+    return this.send({
+      to: { email },
+      subject: 'Confirm your Elite Events newsletter',
+      text: `Hi,\n\nConfirm that you want event news from Elite Events:\n${links.confirm}\n\nIf you didn't sign up, ignore this email and nothing happens.\nUnsubscribe at any time: ${links.unsubscribe}`,
+      html: `<p>Hi,</p><p>Confirm that you want event news from Elite Events:</p><p><a href="${escape(links.confirm)}">Confirm my subscription</a></p><p>If you didn't sign up, ignore this email and nothing happens.</p><p style="font-size:12px;color:#666"><a href="${escape(links.unsubscribe)}">Unsubscribe</a></p>`,
+    });
+  }
+
+  newsletterWelcome(email: string, links: { events: string; unsubscribe: string }) {
+    return this.send({
+      to: { email },
+      subject: "You're subscribed to Elite Events",
+      text: `You're subscribed. We'll write when new events go on sale.\nSee what's on now: ${links.events}\n\nUnsubscribe at any time: ${links.unsubscribe}`,
+      html: `<p>You're subscribed. We'll write when new events go on sale.</p><p><a href="${escape(links.events)}">See what's on now</a></p><p style="font-size:12px;color:#666"><a href="${escape(links.unsubscribe)}">Unsubscribe</a></p>`,
+    });
+  }
+
+  /**
+   * Syncs a newsletter subscriber to or from an external list.
+   * This no longer calls Brevo automatically. If you want to keep a contact list in sync,
+   * add your own integration here (Brevo, Mailchimp, etc.) using NEWSLETTER_LIST_API_KEY.
+   * The method is kept so existing callers compile without changes.
+   */
+  async syncNewsletterContact(_email: string, _subscribed: boolean): Promise<void> {
+    // No-op unless you add a list management integration.
+  }
 }

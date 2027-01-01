@@ -31,7 +31,11 @@ export const envSchema = z
 
     TURNSTILE_SECRET_KEY: z.string().optional(),
 
-    BREVO_API_KEY: z.string().optional(),
+    // ── Email (Gmail SMTP via Nodemailer) ────────────────────────────────
+    SMTP_HOST: z.string().default('smtp.gmail.com'),
+    SMTP_PORT: z.coerce.number().int().default(587),
+    SMTP_USER: z.email().optional(),
+    SMTP_PASS: z.string().optional(),
     MAIL_FROM_EMAIL: z.email().default('no-reply@elite-events.dev'),
     MAIL_FROM_NAME: z.string().default('Elite Events'),
 
@@ -49,10 +53,9 @@ export const envSchema = z
     /** Optional. With a key, the assistant uses Gemini; without one, it uses the built-in rules. */
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
-    /** Optional Brevo contact list id. Confirmed newsletter subscribers are added to it, so you can send campaigns from Brevo. */
+    /** Optional Brevo contact list id. Kept for backwards compat; the contact sync is a no-op unless you re-implement it. */
     BREVO_NEWSLETTER_LIST_ID: z.coerce.number().int().positive().optional(),
-  })
-  .transform((env) => ({
+  })  .transform((env) => ({
     ...env,
     isProd: env.NODE_ENV === 'production',
     TURNSTILE_SECRET_KEY: env.TURNSTILE_SECRET_KEY || (env.NODE_ENV === 'production' ? '' : TURNSTILE_TEST_SECRET),
@@ -62,6 +65,18 @@ export const envSchema = z
       for (const key of ['S3_BUCKET', 'S3_PUBLIC_URL', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'] as const) {
         if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'Required when STORAGE_DRIVER=s3' });
       }
+    }
+    // SMTP: if one credential is set, both must be set, and MAIL_FROM_EMAIL must match SMTP_USER
+    const hasUser = !!env.SMTP_USER;
+    const hasPass = !!env.SMTP_PASS;
+    if (hasUser && !hasPass) {
+      ctx.addIssue({ code: 'custom', path: ['SMTP_PASS'], message: 'Required when SMTP_USER is set' });
+    }
+    if (hasPass && !hasUser) {
+      ctx.addIssue({ code: 'custom', path: ['SMTP_USER'], message: 'Required when SMTP_PASS is set' });
+    }
+    if (hasUser && env.MAIL_FROM_EMAIL !== env.SMTP_USER) {
+      ctx.addIssue({ code: 'custom', path: ['MAIL_FROM_EMAIL'], message: 'MAIL_FROM_EMAIL must equal SMTP_USER when SMTP is configured' });
     }
     if (!env.isProd) return;
     if (!env.TURNSTILE_SECRET_KEY) ctx.addIssue({ code: 'custom', path: ['TURNSTILE_SECRET_KEY'], message: 'Required in production' });

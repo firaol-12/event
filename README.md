@@ -142,8 +142,12 @@ The login page also has one-click **Customer / Organizer / Admin** demo buttons 
 | `DATABASE_URL` | yes | PostgreSQL connection string |
 | `FRONTEND_URL` | yes | Where Next.js runs (default `http://localhost:3000`) |
 | `DEMO_LOGIN` | — | `true` to enable the demo account buttons |
-| `BREVO_API_KEY` | — | Brevo transactional email. Without it, emails are printed to the log |
-| `BREVO_NEWSLETTER_LIST_ID` | — | Brevo contact list id — confirmed newsletter subscribers are added to it |
+| `SMTP_HOST` | — | SMTP host (default `smtp.gmail.com`) |
+| `SMTP_PORT` | — | SMTP port (default `587`) |
+| `SMTP_USER` | — | Gmail address used to send email — must match `MAIL_FROM_EMAIL` |
+| `SMTP_PASS` | — | Gmail **App Password** (16 chars, not your Google password) |
+| `MAIL_FROM_EMAIL` | — | Sender address shown on every email — must equal `SMTP_USER` when SMTP is set |
+| `MAIL_FROM_NAME` | — | Sender name (default `Elite Events`) |
 | `STRIPE_SECRET_KEY` | — | Stripe secret key (`sk_…`). Without it, a built-in test checkout is used |
 | `STRIPE_WEBHOOK_SECRET` | — | Stripe webhook signing secret (`whsec_…`) |
 | `GOOGLE_CLIENT_ID` | — | Google OAuth client id for Sign in with Google |
@@ -247,7 +251,7 @@ All endpoints are under the NestJS API at `http://localhost:4000` (reached throu
 
 - **Sessions** — a random token in an `httpOnly`, `SameSite=Lax` cookie. Only its SHA-256 is stored in the database. Passwords use scrypt.
 - **Google sign in** — OpenID Connect with PKCE, a `state` cookie against CSRF and a nonce. The ID token is verified against Google's public keys.
-- **Email verification** — required before login. Without `BREVO_API_KEY` the link is printed to the API log and shown on the page in development.
+- **Email verification** — required before login. Without `SMTP_USER`/`SMTP_PASS` the link is printed to the API log and shown on the page in development.
 - **Seat holds** — `POST /bookings` locks the event row with `SELECT … FOR UPDATE` and holds seats for 10 minutes. A background job releases expired holds every 30 seconds.
 - **Payments** — Stripe Checkout. A booking is confirmed only by the Stripe webhook (signature verified) or by asking Stripe directly when the buyer returns, never by the redirect alone. The amount must match the booking. Without `STRIPE_SECRET_KEY`, a built-in test checkout confirms through the same code path.
 - **Reminders** — an email and an in-app notification about 24 hours before each event, sent once per booking by a background job every 15 minutes.
@@ -283,7 +287,7 @@ The banner appears about 1.2 seconds after the cookie consent is answered (so bo
 | Backend | NestJS 12, Drizzle ORM, `@nestjs/storage` (S3/R2), `@nestjs/schedule`, `qrcode` |
 | Database | PostgreSQL 18 (private cluster in development, any PG 14+ in production) |
 | Payments | Stripe Checkout, webhook verification |
-| Email | Brevo transactional API |
+| Email | Nodemailer + Gmail SMTP |
 | AI | Google Gemini REST API (assistant + poster reading) |
 | Auth | Sessions + Google OpenID Connect with PKCE |
 | Security | Cloudflare Turnstile, `helmet`, `SameSite=Lax`, Origin check |
