@@ -1,6 +1,12 @@
 // Interface text in English, Amharic (am) and Afaan Oromo (om). English is the source; the
 // other two must have every key (TypeScript checks it). {name} parts are filled in by t().
 const en = {
+  "menu.open": "Open menu",
+  "menu.close": "Close menu",
+  "menu.theme": "Dark mode",
+  "menu.browse": "Browse",
+  "menu.you": "Your account",
+  "menu.settings": "Settings",
   "news.title": "Get new events first",
   "news.text": "One email when new events go on sale. No spam, unsubscribe at any time.",
   "news.email": "Your email",
@@ -231,6 +237,12 @@ export type MessageKey = keyof typeof en;
 type Catalog = Record<MessageKey, string>;
 
 const am: Catalog = {
+  "menu.open": "ምናሌ ክፈት",
+  "menu.close": "ምናሌ ዝጋ",
+  "menu.theme": "ጨለማ ገጽታ",
+  "menu.browse": "ያስሱ",
+  "menu.you": "መለያዎ",
+  "menu.settings": "ቅንብሮች",
   "news.title": "አዳዲስ ዝግጅቶችን መጀመሪያ ያግኙ",
   "news.text": "አዳዲስ ዝግጅቶች ለሽያጭ ሲቀርቡ አንድ ኢሜይል። አይፈለጌ መልእክት የለም፣ በማንኛውም ጊዜ መውጣት ይችላሉ።",
   "news.email": "ኢሜይልዎ",
@@ -459,6 +471,12 @@ const am: Catalog = {
 };
 
 const om: Catalog = {
+  "menu.open": "Baafata bani",
+  "menu.close": "Baafata cufi",
+  "menu.theme": "Haala dukkanaa",
+  "menu.browse": "Qoradhu",
+  "menu.you": "Herrega kee",
+  "menu.settings": "Qindaa'ina",
   "news.title": "Taateewwan haaraa dursitee argadhu",
   "news.text": "Yeroo taateewwan haaraan gurgurtaaf dhiyaatan imeelii tokko. Ergaa hin barbaachisne hin jiru, yeroo barbaadde dhiisuu dandeessa.",
   "news.email": "Imeelii kee",

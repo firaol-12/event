@@ -8,6 +8,28 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 const POLL_MS = 45_000;
+/**
+ * Unread count for the phone menu button, where the bell itself sits inside the closed menu.
+ * Polls only while `enabled` (signed in and the menu closed).
+ */
+export function useUnreadCount(enabled: boolean) {
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    const load = () =>
+      api<NotificationList>("/notifications", { cache: "no-store" })
+        .then((d) => live && setUnread(d.unread))
+        .catch(() => undefined);
+    void load();
+    const t = setInterval(() => document.visibilityState === "visible" && void load(), POLL_MS);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [enabled]);
+  return enabled ? unread : 0;
+}
 const icons: Record<NotificationKind, React.ElementType> = {
   booking: Ticket,
   refund: ReceiptText,
@@ -23,8 +45,11 @@ function ago(iso: string) {
   if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
   return `${Math.floor(s / 86_400)} d ago`;
 }
-/** The navbar bell: unread count from the API, refreshed every 45 s while the tab is visible. */
-export function NotificationBell() {
+/**
+ * The navbar bell: unread count from the API, refreshed every 45 s while the tab is visible.
+ * `inline` is the phone menu version: a full-width row whose list opens in place.
+ */
+export function NotificationBell({ inline = false }: { inline?: boolean }) {
   const [data, setData] = useState<NotificationList | null>(null);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -43,7 +68,7 @@ export function NotificationBell() {
     };
   }, [load]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDown);
@@ -52,7 +77,7 @@ export function NotificationBell() {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, inline]);
   function markRead(n: NotificationItem) {
     setOpen(false);
     if (n.read) return;
@@ -71,14 +96,15 @@ export function NotificationBell() {
           setOpen((o) => !o);
           if (!open) load();
         }}
-        className="relative grid size-9 place-items-center rounded-full hover:bg-surface-2"
+        className={inline ? "flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left font-medium hover:bg-surface-2" : "relative grid size-9 place-items-center rounded-full hover:bg-surface-2"}
         aria-label={unread ? `${t("bell.title")} (${unread})` : t("bell.title")}
-        aria-haspopup="dialog"
+        aria-haspopup={inline ? undefined : "dialog"}
         aria-expanded={open}
       >
-        <Bell className="size-[18px]" />
+        <Bell className={inline ? "size-5 text-muted" : "size-[18px]"} />
+        {inline && <span className="flex-1">{t("bell.title")}</span>}
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-white">
+          <span className={cn(inline ? "" : "absolute -right-0.5 -top-0.5", "grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-white")}>
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -86,17 +112,20 @@ export function NotificationBell() {
       <AnimatePresence>
         {open && (
           <motion.div
-            role="dialog"
+            role={inline ? "region" : "dialog"}
             aria-label={t("bell.title")}
-            initial={{ opacity: 0, y: 6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.96 }}
+            initial={inline ? { opacity: 0, height: 0 } : { opacity: 0, y: 6, scale: 0.96 }}
+            animate={inline ? { opacity: 1, height: "auto" } : { opacity: 1, y: 0, scale: 1 }}
+            exit={inline ? { opacity: 0, height: 0 } : { opacity: 0, y: 6, scale: 0.96 }}
             transition={{ duration: 0.15 }}
-            // On phones the panel is pinned to the screen edges so it never runs off screen
-            className="fixed inset-x-3 top-20 origin-top rounded-2xl border border-line bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80 sm:origin-top-right"
+            className={
+              inline
+                ? "mx-2 overflow-hidden rounded-2xl bg-surface-2/60"
+                : "absolute right-0 top-12 w-80 origin-top-right rounded-2xl border border-line bg-surface shadow-xl"
+            }
           >
             <div className="flex items-center justify-between px-4 pb-2 pt-3">
-              <p className="text-sm font-bold">{t("bell.title")}</p>
+              {inline ? <span /> : <p className="text-sm font-bold">{t("bell.title")}</p>}
               {unread > 0 && (
                 <button onClick={markAll} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                   <CheckCheck className="size-3.5" /> {t("bell.markAll")}

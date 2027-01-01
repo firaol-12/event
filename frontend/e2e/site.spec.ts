@@ -1,24 +1,28 @@
-import { expect, test } from "./fixtures";
+import { chooseLanguage, expect, test } from "./fixtures";
 test.describe("home", () => {
   test("shows the hero and the event slider", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Find your next");
     await expect(page.getByRole("link", { name: /Get Tickets/ }).first()).toBeVisible();
   });
-  test("switches to Amharic and keeps it after a reload", async ({ page }) => {
+  test("switches to Amharic and keeps it after a reload", async ({ page, isMobile }) => {
     await page.goto("/events");
-    await page.getByRole("button", { name: "Language" }).click();
-    await page.getByRole("option", { name: "አማርኛ" }).click();
+    await chooseLanguage(page, isMobile, "አማርኛ");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("ቀጣዩን ዝግጅትዎን ያግኙ");
     await expect(page.locator("html")).toHaveAttribute("lang", "am");
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("ቀጣዩን ዝግጅትዎን ያግኙ");
   });
-  test("dark mode toggles the theme class", async ({ page }) => {
+  test("dark mode toggles the theme class", async ({ page, isMobile }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");
     await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await page.getByRole("button", { name: "Switch to dark mode" }).first().click();
+    if (isMobile) {
+      await page.getByRole("button", { name: /^Open menu/ }).click();
+      await page.getByRole("switch", { name: "Dark mode" }).click();
+    } else {
+      await page.getByRole("button", { name: "Switch to dark mode" }).first().click();
+    }
     await expect(page.locator("html")).toHaveClass(/dark/);
   });
 });
@@ -36,6 +40,25 @@ test.describe("phone layout", () => {
     await expect.poll(onTop, { timeout: 1000 }).toBe("Next event");
     await next.click();
     await expect(page.getByText(/^2 \/ \d+$/)).toBeVisible();
+  });
+});
+test.describe("phone navbar", () => {
+  test("shows only the logo and the menu button; the menu holds everything else", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phone only");
+    await page.goto("/events");
+    const bar = page.getByRole("navigation", { name: "Main" });
+    const visible = await bar.locator("a:visible, button:visible").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim()));
+    expect(visible).toEqual(["Elite Events home", "Open menu"]);
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const menu = page.locator("#phone-menu");
+    for (const name of ["Home", "Events", "Organizers", "About", "Search events", "Sign in", "Sign up"]) {
+      await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+    }
+    await expect(menu.getByRole("radiogroup", { name: "Language" })).toBeVisible();
+    await expect(menu.getByRole("switch", { name: "Dark mode" })).toBeVisible();
+    await menu.getByRole("link", { name: "Organizers", exact: true }).click();
+    await expect(page).toHaveURL(/\/organizers$/);
+    await expect(menu).toBeHidden();
   });
 });
 test.describe("sign-in pages", () => {

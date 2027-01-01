@@ -1,15 +1,14 @@
-import { expect, test } from "./fixtures";
+import { chooseLanguage, expect, test } from "./fixtures";
 test.use({ consent: null });
 test.describe("cookie banner", () => {
-  test("asks first, and 'Only necessary' keeps nothing optional", async ({ page, context }) => {
+  test("asks first, and 'Only necessary' keeps nothing optional", async ({ page, context, isMobile }) => {
     await page.goto("/events");
     const banner = page.getByRole("dialog", { name: "Allow cookies?" });
     await expect(banner).toBeVisible();
     await banner.getByRole("button", { name: "Only necessary" }).click();
     await expect(banner).toBeHidden();
     // The language choice works now, but isn't remembered on the next visit
-    await page.getByRole("button", { name: "Language" }).click();
-    await page.getByRole("option", { name: "Afaan Oromoo" }).click();
+    await chooseLanguage(page, isMobile, "Afaan Oromoo");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Taatee itti aanu kee argadhu");
     expect(await page.evaluate(() => localStorage.getItem("lang"))).toBeNull();
     const fresh = await context.newPage();
@@ -20,11 +19,10 @@ test.describe("cookie banner", () => {
     expect(cookies).toContain("ee_consent");
     expect(cookies).not.toContain("lang");
   });
-  test("'Allow all' remembers the language, and cookie settings can withdraw it", async ({ page }) => {
+  test("'Allow all' remembers the language, and cookie settings can withdraw it", async ({ page, isMobile }) => {
     await page.goto("/events");
     await page.getByRole("button", { name: "Allow all cookies" }).click();
-    await page.getByRole("button", { name: "Language" }).click();
-    await page.getByRole("option", { name: "አማርኛ" }).click();
+    await chooseLanguage(page, isMobile, "አማርኛ");
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("ቀጣዩን ዝግጅትዎን ያግኙ");
     // Withdraw from the footer (shown in Amharic now)

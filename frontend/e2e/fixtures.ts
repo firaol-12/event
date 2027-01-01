@@ -11,3 +11,15 @@ export const test = base.extend<{ consent: "all" | "necessary" | null }>({
   },
 });
 export { expect };
+import type { Page } from "@playwright/test";
+/** Picks an interface language: from the navbar on laptops, from the menu on phones. */
+export async function chooseLanguage(page: Page, isMobile: boolean, label: string) {
+  if (isMobile) {
+    await page.getByRole("button", { name: /^Open menu|^ምናሌ ክፈት|^Baafata bani/ }).click();
+    await page.locator("#phone-menu").getByRole("radio", { name: label }).click();
+    await page.getByRole("button", { name: /^Close menu|^ምናሌ ዝጋ|^Baafata cufi/ }).click();
+  } else {
+    await page.getByRole("button", { name: "Language" }).click();
+    await page.getByRole("option", { name: label }).click();
+  }
+}
