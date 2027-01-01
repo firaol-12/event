@@ -27,6 +27,7 @@ export const providerEnum = pgEnum('payment_provider', ['stripe', 'free']);
 export const refundStatusEnum = pgEnum('refund_status', ['none', 'pending', 'refunded', 'manual']);
 export const tokenPurposeEnum = pgEnum('token_purpose', ['verify', 'reset', 'email_change']);
 export const notificationKindEnum = pgEnum('notification_kind', ['booking', 'refund', 'event', 'message', 'reminder', 'account']);
+export const subscriberStatusEnum = pgEnum('subscriber_status', ['pending', 'confirmed', 'unsubscribed']);
 export const mediaTypeEnum = pgEnum('media_type', ['image']);
 
 export const users = pgTable(
@@ -288,3 +289,22 @@ export const notifications = pgTable(
   },
   (t) => [index('notifications_user_idx').on(t.userId, t.createdAt), index('notifications_unread_idx').on(t.userId).where(sql`${t.readAt} IS NULL`)],
 );
+
+/**
+ * Newsletter sign-ups from the footer. Double opt-in: an address only counts once the link
+ * sent to it was opened. Tokens are stored as SHA-256, like the other emailed links.
+ */
+export const newsletterSubscribers = pgTable('newsletter_subscribers', {
+  /** Always stored lower-case */
+  email: text().primaryKey(),
+  status: subscriberStatusEnum().notNull().default('pending'),
+  confirmTokenHash: text('confirm_token_hash').unique(),
+  /** Permanent, so every newsletter can carry a one-click unsubscribe link */
+  unsubscribeTokenHash: text('unsubscribe_token_hash').notNull().unique(),
+  /** The interface language at sign-up, for the emails */
+  lang: text().notNull().default('en'),
+  confirmSentAt: ts('confirm_sent_at'),
+  confirmedAt: ts('confirmed_at'),
+  unsubscribedAt: ts('unsubscribed_at'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+});

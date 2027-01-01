@@ -14,7 +14,7 @@ const pick = <T>(list: T[]) => list[Math.floor(rand() * list.length)];
 export async function seed(db: Database, log = console.log) {
   const now = Date.now();
   await db.execute(
-    sql`TRUNCATE tickets, bookings, payment_events, reviews, event_media, events, organizers, email_tokens, sessions, support_requests, follows, organizer_messages, notifications, users RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE tickets, bookings, payment_events, reviews, event_media, events, organizers, email_tokens, sessions, support_requests, follows, organizer_messages, notifications, newsletter_subscribers, users RESTART IDENTITY CASCADE`,
   );
 
   const demoHash = await hashPassword(data.DEMO_PASSWORD);

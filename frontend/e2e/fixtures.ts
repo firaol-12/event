@@ -5,9 +5,9 @@ import { test as base, expect } from "@playwright/test";
  */
 export const test = base.extend<{ consent: "all" | "necessary" | null }>({
   consent: ["all", { option: true }],
-  context: async ({ context, consent, baseURL }, use) => {
+  context: async ({ context, consent, baseURL }, provide) => {
     if (consent) await context.addCookies([{ name: "ee_consent", value: `1:${consent}`, url: baseURL! }]);
-    await use(context);
+    await provide(context);
   },
 });
 export { expect };

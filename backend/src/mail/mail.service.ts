@@ -105,6 +105,44 @@ export class MailService {
    * The ticket email. The QR code goes in as a PNG attachment: Gmail and Outlook block
    * inline data: images, and an attachment also works offline at the door.
    */
+  newsletterConfirm(email: string, links: { confirm: string; unsubscribe: string }) {
+    return this.send({
+      to: { email },
+      subject: 'Confirm your Elite Events newsletter',
+      text: `Hi,\n\nConfirm that you want event news from Elite Events:\n${links.confirm}\n\nIf you didn't sign up, ignore this email and nothing happens.\nUnsubscribe at any time: ${links.unsubscribe}`,
+      html: `<p>Hi,</p><p>Confirm that you want event news from Elite Events:</p><p><a href="${escape(links.confirm)}">Confirm my subscription</a></p><p>If you didn't sign up, ignore this email and nothing happens.</p><p style="font-size:12px;color:#666"><a href="${escape(links.unsubscribe)}">Unsubscribe</a></p>`,
+    });
+  }
+  newsletterWelcome(email: string, links: { events: string; unsubscribe: string }) {
+    return this.send({
+      to: { email },
+      subject: "You're subscribed to Elite Events",
+      text: `You're subscribed. We'll write when new events go on sale.\nSee what's on now: ${links.events}\n\nUnsubscribe at any time: ${links.unsubscribe}`,
+      html: `<p>You're subscribed. We'll write when new events go on sale.</p><p><a href="${escape(links.events)}">See what's on now</a></p><p style="font-size:12px;color:#666"><a href="${escape(links.unsubscribe)}">Unsubscribe</a></p>`,
+    });
+  }
+  /**
+   * Keeps the optional Brevo contact list in step with the newsletter, so campaigns can be
+   * sent from Brevo. Failures are logged, never thrown: the subscription itself is already saved.
+   */
+  async syncNewsletterContact(email: string, subscribed: boolean) {
+    const listId = this.env.BREVO_NEWSLETTER_LIST_ID;
+    if (!this.env.BREVO_API_KEY || !listId) return;
+    const [url, body] = subscribed
+      ? ['https://api.brevo.com/v3/contacts', { email, listIds: [listId], updateEnabled: true }]
+      : [`https://api.brevo.com/v3/contacts/lists/${listId}/contacts/remove`, { emails: [email] }];
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'api-key': this.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) this.log.error(`Brevo contact ${subscribed ? 'add' : 'remove'} answered ${res.status}`);
+    } catch (err) {
+      this.log.error(`Brevo contact ${subscribed ? 'add' : 'remove'} failed: ${(err as Error).message}`);
+    }
+  }
   bookingConfirmed(
     to: { email: string; name: string },
     b: { eventTitle: string; quantity: number; ticketsUrl: string; when: string; venue: string; qrToken: string; qrPng: Buffer },

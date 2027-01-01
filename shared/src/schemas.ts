@@ -148,3 +148,9 @@ export const adminUserUpdateSchema = z
   .refine((v) => v.suspended !== undefined || v.admin !== undefined, { message: "Nothing to change" });
 export type AdminUserUpdate = z.infer<typeof adminUserUpdateSchema>;
 export const supportStatusSchema = z.object({ resolved: z.boolean() });
+export const newsletterSubscribeSchema = z.object({
+  email: z.email("Enter a valid email").max(254),
+  lang: z.enum(["en", "am", "om"]).default("en"),
+});
+export type NewsletterSubscribeInput = z.infer<typeof newsletterSubscribeSchema>;
+export const newsletterTokenSchema = z.object({ token: z.string().min(20).max(200) });

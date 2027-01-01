@@ -503,6 +503,37 @@ describe('admin', () => {
   });
 });
 
+describe('newsletter', () => {
+  it('subscribes only after the emailed link is opened, and unsubscribes with one click', async () => {
+    const email = `News${Math.random().toString(36).slice(2, 8)}@Test.dev`;
+    const first = (await request(server).post('/newsletter/subscribe').send({ email }).expect(200)).body;
+    const token = new URL(first.devConfirmUrl).searchParams.get('confirm');
+    const row = async () => (await db.select().from(schema.newsletterSubscribers).where(eq(schema.newsletterSubscribers.email, email.toLowerCase())))[0];
+    expect((await row()).status).toBe('pending');
+    // Asking again within 10 minutes sends nothing new
+    expect((await request(server).post('/newsletter/subscribe').send({ email }).expect(200)).body).toEqual({});
+    await request(server).post('/newsletter/subscribe').send({ email: 'not-an-email' }).expect(400);
+    await request(server).post('/newsletter/confirm').send({ token: 'x'.repeat(43) }).expect(404);
+    expect((await request(server).post('/newsletter/confirm').send({ token }).expect(200)).body.email).toBe(email.toLowerCase());
+    await request(server).post('/newsletter/confirm').send({ token }).expect(404); // single use
+    expect((await row()).status).toBe('confirmed');
+    // A confirmed address gets the same answer as a new one
+    expect((await request(server).post('/newsletter/subscribe').send({ email }).expect(200)).body).toEqual({});
+    // The welcome email carries the unsubscribe link; take it from the mail log via a spy
+    const mail = app.get(MailService);
+    const spy = vi.spyOn(mail, 'newsletterWelcome');
+    const second = `n2${Math.random().toString(36).slice(2, 8)}@test.dev`;
+    const t2 = new URL((await request(server).post('/newsletter/subscribe').send({ email: second })).body.devConfirmUrl).searchParams.get('confirm');
+    await request(server).post('/newsletter/confirm').send({ token: t2 }).expect(200);
+    const unsub = new URL(spy.mock.calls[0][1].unsubscribe).searchParams.get('unsubscribe');
+    await request(server).post('/newsletter/unsubscribe').send({ token: unsub }).expect(200);
+    await request(server).post('/newsletter/unsubscribe').send({ token: unsub }).expect(200); // idempotent
+    const [r2] = await db.select().from(schema.newsletterSubscribers).where(eq(schema.newsletterSubscribers.email, second));
+    expect(r2.status).toBe('unsubscribed');
+    spy.mockRestore();
+  });
+});
+
 describe('assistant', () => {
   it('finds events and never cancels without the user confirming', async () => {
     const found = await request(server).post('/assistant').send({ message: 'free tech events in Addis' }).expect(200);

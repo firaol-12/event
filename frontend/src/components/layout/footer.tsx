@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { T } from "@/lib/i18n";
 import { CookieSettingsLink } from "./cookie-settings-link";
+import { NewsletterForm } from "./newsletter-form";
 import type { MessageKey } from "@/lib/i18n/messages";
 const cols: { title: MessageKey; links: [MessageKey, string][] }[] = [
   { title: "footer.discover", links: [["nav.events", "/events"], ["nav.organizers", "/organizers"], ["footer.mapView", "/events?view=map"]] },
@@ -11,6 +12,9 @@ const cols: { title: MessageKey; links: [MessageKey, string][] }[] = [
 export function Footer() {
   return (
     <footer className="mt-24 border-t border-line bg-surface">
+      <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+        <NewsletterForm />
+      </div>
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
           <Logo size={44} />
@@ -34,7 +38,8 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t border-line py-5 text-center text-xs text-muted">
+      {/* Extra room at the bottom on phones so the round chat button never covers this line */}
+      <div className="border-t border-line px-4 pb-24 pt-5 text-center text-xs text-muted sm:pb-5">
         <T k="footer.copy" /> · <CookieSettingsLink className="underline-offset-4 hover:text-fg hover:underline" />
       </div>
     </footer>

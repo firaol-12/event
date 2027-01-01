@@ -18,6 +18,7 @@ import { OrganizerModule } from './organizer/organizer.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { AssistantModule } from './assistant/assistant.module.js';
 import { SocialModule } from './social/social.module.js';
+import { NewsletterModule } from './newsletter/newsletter.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 
 @Module({
@@ -39,6 +40,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     AdminModule,
     AssistantModule,
     SocialModule,
+    NewsletterModule,
   ],
   controllers: [HealthController],
   providers: [

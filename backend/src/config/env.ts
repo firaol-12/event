@@ -49,6 +49,8 @@ export const envSchema = z
     /** Optional. With a key, the assistant uses Gemini; without one, it uses the built-in rules. */
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+    /** Optional Brevo contact list id. Confirmed newsletter subscribers are added to it, so you can send campaigns from Brevo. */
+    BREVO_NEWSLETTER_LIST_ID: z.coerce.number().int().positive().optional(),
   })
   .transform((env) => ({
     ...env,
