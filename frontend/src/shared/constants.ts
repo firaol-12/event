@@ -1,4 +1,4 @@
-import type { EventCategory } from "./types.js";
+import type { EventCategory } from "./types";
 
 export const CATEGORIES: { id: EventCategory; label: string; emoji: string }[] = [
   { id: "music", label: "Music", emoji: "🎵" },

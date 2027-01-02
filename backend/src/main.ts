@@ -25,7 +25,7 @@ export function configureApp(app: NestExpressApplication, env: Env) {
   return app;
 }
 
-if (import.meta.main) {
+if (import.meta.main || process.env.VERCEL) {
   const env = loadEnv();
   // rawBody keeps the exact bytes Stripe signed, for webhook verification
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
