@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Patch, Post, Res } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../common/throttle.js';
 import type { Response } from 'express';
 import {
   changeEmailSchema,

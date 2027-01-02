@@ -1,5 +1,5 @@
 import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle } from '../common/throttle.js';
 import { z } from 'zod';
 import { CurrentUser, type AuthUser } from '../common/auth.decorators.js';
 import { NotificationsService } from './notifications.service.js';

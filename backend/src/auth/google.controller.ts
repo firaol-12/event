@@ -1,5 +1,5 @@
 import { Controller, Get, Logger, Query, Req, Res } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../common/throttle.js';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { InjectEnv } from '../config/env.module.js';

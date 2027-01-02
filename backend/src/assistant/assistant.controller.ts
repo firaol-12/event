@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../common/throttle.js';
 import { assistantSchema } from '@eventsphere/shared';
 import { CurrentUser, Public, type AuthUser } from '../common/auth.decorators.js';
 import { AssistantService } from './assistant.service.js';

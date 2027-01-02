@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../common/throttle.js';
 import { z } from 'zod';
 import { organizerMessageSchema, type OrganizerMessageInput } from '@eventsphere/shared';
 import { CurrentUser, Public, Roles, type AuthUser } from '../common/auth.decorators.js';

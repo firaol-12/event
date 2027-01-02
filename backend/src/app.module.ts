@@ -4,11 +4,11 @@ import { DrizzleModule } from '@nestjs/drizzle';
 import { ScheduleModule } from '@nestjs/schedule';
 import { StorageModule } from '@nestjs/storage';
 import { storageOptions } from './config/storage.config.js';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { ENV, EnvModule } from './config/env.module.js';
 import type { Env } from './config/env.js';
 import { OriginGuard } from './common/origin.guard.js';
+import { ThrottleGuard } from './common/throttle.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SessionGuard } from './auth/session.guard.js';
 import { HealthController } from './health.controller.js';
@@ -30,8 +30,6 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     }),
     ScheduleModule.forRoot(),
     StorageModule.forRootAsync({ inject: [ENV], useFactory: storageOptions }),
-    // The e2e suite signs up dozens of accounts in seconds; limits are covered in production config
-    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }], skipIf: () => process.env.NODE_ENV === 'test' }),
     AuthModule,
     NotificationsModule,
     EventsModule,
@@ -46,7 +44,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
   providers: [
     // Order matters: reject cross-site writes, then rate limit, then authenticate
     { provide: APP_GUARD, useClass: OriginGuard },
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: ThrottleGuard },
     { provide: APP_GUARD, useExisting: SessionGuard },
   ],
 })

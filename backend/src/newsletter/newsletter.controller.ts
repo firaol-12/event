@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../common/throttle.js';
 import { newsletterSubscribeSchema, newsletterTokenSchema, type NewsletterSubscribeInput } from '@eventsphere/shared';
 import { Public } from '../common/auth.decorators.js';
 import { NewsletterService } from './newsletter.service.js';

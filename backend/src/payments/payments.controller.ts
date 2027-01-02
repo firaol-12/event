@@ -1,6 +1,6 @@
 import { Body, Controller, Headers, HttpCode, NotFoundException, Post, Req } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle } from '../common/throttle.js';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { and, eq } from 'drizzle-orm';

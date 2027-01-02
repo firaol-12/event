@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../common/throttle.js';
 import { z } from 'zod';
 import { bookingSchema, checkoutSchema, type BookingInput, type CheckoutInput } from '@eventsphere/shared';
 import { CurrentUser, type AuthUser } from '../common/auth.decorators.js';
