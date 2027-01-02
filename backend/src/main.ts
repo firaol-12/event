@@ -2,10 +2,14 @@ import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
+import helmetImport from 'helmet';
+import type { RequestHandler } from 'express';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module.js';
 import { loadEnv, type Env } from './config/env.js';
+
+// Vercel's type check reads helmet's CommonJS types, so unwrap the default export by hand
+const helmet = ((helmetImport as any).default ?? helmetImport) as (options?: object) => RequestHandler;
 
 /** Middleware and pipes shared by the server and the e2e tests. */
 export function configureApp(app: NestExpressApplication, env: Env) {
