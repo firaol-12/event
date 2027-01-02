@@ -1,18 +1,22 @@
 # Deploying to Vercel
 
-This guide covers deploying the **frontend** to Vercel. The backend (NestJS API) needs a separate deployment to Railway, Render, or any Node.js host.
+This guide covers deploying the frontend to Vercel and the NestJS API either as a Vercel serverless function or on a separate Node.js host.
 
-## What Was Fixed
+## Vercel Backend Setup
 
-✅ Added TypeScript as a dev dependency to `shared/package.json`  
-✅ Created `vercel.json` to configure the build  
-✅ Created `.vercelignore` to exclude backend files  
+For the API project (`elite-event-api`), configure:
+
+1. **Root Directory:** `backend`
+2. **Node.js Version:** `24.x` in Project Settings → General (the backend package also declares `24.x`)
+3. Keep the commands from `backend/vercel.json`: install the backend workspace and build `@eventsphere/shared` before the backend.
+
+The serverless function entry point is `backend/api/handler.ts`; `backend/src/main.ts` is the local/listening-server entry point, not the Vercel function entry point. The Vercel rewrite in `backend/vercel.json` sends API paths to the handler while preserving their original paths. Set the API environment variables listed below on the API project only. Use `STORAGE_DRIVER=s3` for uploads because Vercel's function filesystem is ephemeral.
 
 ## Prerequisites
 
 1. A Vercel account (free tier works)
 2. Your Neon database URL
-3. The backend API deployed somewhere (or use Railway/Render — see below)
+3. The backend API deployed to Vercel, Railway, Render, or another Node.js host
 
 ## Step 1: Configure Environment Variables in Vercel
 
@@ -24,7 +28,7 @@ Go to your Vercel project → Settings → Environment Variables and add:
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `0x4AAAAAAHMg2i9mMLiHSVRq` | Your Cloudflare Turnstile site key (public) |
 | `MEDIA_URL` | (optional) | Public URL of your S3/R2 bucket for images |
 
-**Important:** Do NOT add `SMTP_PASS`, `DATABASE_URL`, or any backend secrets to Vercel. Those go on your backend host.
+**Important:** Do not add `SMTP_PASS`, `DATABASE_URL`, or backend secrets to the frontend Vercel project. If the API is also on Vercel, add its backend variables to the separate API project only.
 
 ## Step 2: Deploy
 
@@ -48,7 +52,7 @@ vercel --prod
 
 The frontend needs an API. Choose one:
 
-### Option A: Railway (Recommended)
+### Option A: Railway
 
 1. Go to https://railway.app
 2. New Project → Deploy from GitHub → Select `firaol-12/event`
@@ -67,9 +71,13 @@ The frontend needs an API. Choose one:
 5. **Start Command:** `node dist/main.js`
 6. Add environment variables (see below)
 
+### Option C: Vercel Serverless Function
+
+Use the API project settings in **Vercel Backend Setup** above. The `backend/api/handler.ts` function initializes Nest once per warm instance and forwards requests to its Express adapter. Keep database and backend secrets in this API project's environment variables, never in the frontend project.
+
 ## Backend Environment Variables
 
-Add these to Railway/Render:
+Add these to the backend deployment (Vercel API project, Railway, or Render):
 
 ```bash
 NODE_ENV=production
@@ -159,10 +167,10 @@ Check that `SMTP_USER` and `SMTP_PASS` are set on your backend host (Railway/Ren
 
 This project is a monorepo with 3 workspaces:
 - `frontend/` — Next.js (deployed to Vercel)
-- `backend/` — NestJS (deployed to Railway/Render)
+- `backend/` — NestJS (Vercel serverless function or Railway/Render)
 - `shared/` — TypeScript types (built automatically)
 
-Vercel only deploys the frontend. The backend needs a separate Node.js host.
+The frontend and API should use separate Vercel projects so their build roots and environment variables remain isolated.
 
 ## Cost Estimate (Free Tiers)
 

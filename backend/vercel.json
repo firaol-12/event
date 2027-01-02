@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install --workspace=backend",
+  "buildCommand": "npm run build --workspace=@eventsphere/shared && npm run build --workspace=backend",
+  "rewrites": [
+    {
+      "source": "/:path*",
+      "destination": "/api/handler?__route=/:path*"
+    }
+  ]
+}

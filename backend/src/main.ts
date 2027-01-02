@@ -29,11 +29,15 @@ export function configureApp(app: NestExpressApplication, env: Env) {
   return app;
 }
 
-if (import.meta.main || process.env.VERCEL) {
+export async function createApplication() {
   const env = loadEnv();
-  // rawBody keeps the exact bytes Stripe signed, for webhook verification
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   configureApp(app, env);
+  return { app, env };
+}
+
+if (import.meta.main) {
+  const { app, env } = await createApplication();
   app.enableShutdownHooks();
   await app.listen(env.PORT);
   console.log(`Elite Events API on http://localhost:${env.PORT}`);
