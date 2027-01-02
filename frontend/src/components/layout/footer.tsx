@@ -7,7 +7,7 @@ import type { MessageKey } from "@/lib/i18n/messages";
 const cols: { title: MessageKey; links: [MessageKey, string][] }[] = [
   { title: "footer.discover", links: [["nav.events", "/events"], ["nav.organizers", "/organizers"], ["footer.mapView", "/events?view=map"]] },
   { title: "nav.organizers", links: [["footer.host", "/register?type=organizer"], ["menu.portal", "/dashboard"], ["footer.checkin", "/dashboard/check-in"]] },
-  { title: "footer.company", links: [["nav.about", "/about"], ["menu.tickets", "/tickets"], ["nav.signIn", "/login"]] },
+  { title: "footer.company", links: [["nav.about", "/about"], ["footer.privacy", "/privacy"], ["menu.tickets", "/tickets"], ["nav.signIn", "/login"]] },
 ];
 export function Footer() {
   return (
